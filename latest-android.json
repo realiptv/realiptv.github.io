@@ -1,8 +1,8 @@
 {
-  "version": "1.1.6",
-  "versionCode": 17,
-  "url": "https://raw.githubusercontent.com/realiptv/realiptv.github.io/62ccc9ce64e944662a42f03cdc3525ff55171a0a/REAL-IPTV.apk",
-  "sha256": "b670bd8634f6690e57f30cae6231288ebdb4babb7fc0b1a8e82ef203db7dfee6",
-  "size": 6742448,
-  "notes": "Filtro de qualidade dos canais (Todos, SD, HD, FHD)."
+  "version": "1.1.7",
+  "versionCode": 18,
+  "url": "https://raw.githubusercontent.com/realiptv/realiptv.github.io/0b49d9cae1ff1f61242b84c6188b24ab85ba1231/REAL-IPTV.apk",
+  "sha256": "e38c9a82cb2a5a0c13a706c35a43c02caa7ffeab0b587df15a1b12add27a49ab",
+  "size": 7234883,
+  "notes": "Logo da REAL IPTV no Fire TV e Android TV (ícone e banner)."
 }
