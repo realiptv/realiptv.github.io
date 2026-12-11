@@ -1,7 +1,7 @@
 {
-  "version": "1.9.8",
+  "version": "1.9.9",
   "url": "https://raw.githubusercontent.com/realiptv/realiptv.github.io/main/REAL-IPTV.exe",
-  "sha256": "59bb9039f14d696bcac4ec4e51ce00615768b42aa41754debd26262d4f307a41",
-  "size": 94689377,
-  "notes": "Melhorias internas e novos endereços de download da REAL IPTV."
+  "sha256": "ea08a91b8e428456e9bfeb70f0d2c28477a36777db570acf8d42fb32c53fa541",
+  "size": 94688701,
+  "notes": "TV ao vivo não pausa mais (evita parecer travado)."
 }
