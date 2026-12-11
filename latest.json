@@ -1,7 +1,7 @@
 {
-  "version": "1.9.15",
-  "url": "https://raw.githubusercontent.com/realiptv/realiptv.github.io/fe14613e1ed7a3b59154be238320c85c23b396b4/REAL-IPTV.exe",
-  "sha256": "a9b877c5eb0e816f0fa752f7fb20a7c4f49d3d57488ec0dcde83338ccfbf1c5b",
-  "size": 94699135,
-  "notes": "Agora o REAL IPTV se instala no computador: atalho na Área de Trabalho e abre bem mais rápido."
+  "version": "1.9.16",
+  "url": "https://raw.githubusercontent.com/realiptv/realiptv.github.io/369806f6237708daa2b5904520d87871375f46ac/REAL-IPTV.exe",
+  "sha256": "ef77aee1f81723de22f252105ef37adb10ffccbd6bddddebb671738ae854fdbc",
+  "size": 94742848,
+  "notes": "Ícone do programa agora é o logo da REAL IPTV (barra de tarefas, atalho e menu Iniciar)."
 }
