@@ -1,7 +1,7 @@
 {
-  "version": "1.9.10",
+  "version": "1.9.11",
   "url": "https://raw.githubusercontent.com/realiptv/realiptv.github.io/main/REAL-IPTV.exe",
-  "sha256": "5d7c46b3f8a2568da026352c0834270076a7c9e816df9d4617024967fa904413",
-  "size": 94694462,
-  "notes": "Nova tela de carregamento com o logo e o percentual."
+  "sha256": "f800f547c44795e2f0c20772a278f9c1c1d0a2ca54d4e8998e4be2ad6a89b4c8",
+  "size": 94693191,
+  "notes": "Séries: escolha a temporada e o episódio também pelo teclado."
 }
