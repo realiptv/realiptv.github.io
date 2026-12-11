@@ -227,6 +227,7 @@ input[type=search]::-webkit-search-cancel-button{-webkit-appearance:none;appeara
 .season-btn{padding:8px 16px;border-radius:999px;background:var(--panel2);border:1px solid var(--line);white-space:nowrap;font-weight:600}
 .season-btn.active{background:var(--accent);border-color:var(--accent);color:#fff}
 .eps{padding:10px 28px 40px;display:flex;flex-direction:column;gap:8px}
+.ep:focus,.ep:hover{border-color:var(--accent);outline:none;background:var(--panel2)}
 .ep{display:flex;align-items:center;gap:14px;padding:12px 14px;background:var(--panel);border:1px solid var(--line);border-radius:12px;cursor:pointer;transition:.12s}
 .ep:hover{border-color:var(--accent);background:var(--panel2)}
 .ep.last{border-color:rgba(255,122,0,.6)}
@@ -620,7 +621,7 @@ html.is-tv .player .vol,html.is-tv #fsBtn,html.is-tv #fitBtn,html.is-tv #pipBtn{
         </div>
         <div class="continue hidden" id="continueBox"><h3>Continuar assistindo</h3><div class="crow" id="continueRow"></div></div>
       </div>
-      <div class="home-ver">v1.9.10</div>
+      <div class="home-ver">v1.9.11</div>
     </div>
 
     <!-- TV AO VIVO -->
@@ -756,7 +757,7 @@ html.is-tv .player .vol,html.is-tv #fsBtn,html.is-tv #fitBtn,html.is-tv #pipBtn{
 <script>
 (() => {
 'use strict';
-const VERSION = '1.9.10';
+const VERSION = '1.9.11';
 
 /* ================= Utilidades ================= */
 const $ = s => document.querySelector(s);
@@ -1528,8 +1529,9 @@ function renderEps() {
     const p = S.progress[S.channels[e.i].url];
     const sub = p ? (p.done ? '' : `Parou em ${fmtTime(p.t)} de ${fmtTime(p.d)}`) : '';
     const t = e.title && norm(e.title) !== norm(s.name) && !/^epis[oó]dio\s*\d+$/i.test(e.title) ? e.title : `Episódio ${e.episode}`;
-    return `<div class="ep${lw && lw.n === n ? ' last' : ''}" data-n="${n}"><div class="epn">${e.episode}</div><div class="ep-meta"><div class="ept">${esc(t)}</div>${sub ? `<div class="eps-sub">${esc(sub)}</div>` : ''}${p && !p.done ? `<div class="ep-bar"><i style="width:${p.t / p.d * 100}%"></i></div>` : ''}</div>${p && p.done ? '<span class="ep-done">✓ Assistido</span>' : ''}<svg width="22" height="22" viewBox="0 0 24 24" fill="currentColor" style="color:var(--muted)"><path d="M8 5v14l11-7z"/></svg></div>`;
+    return `<div class="ep${lw && lw.n === n ? ' last' : ''}" tabindex="0" data-n="${n}"><div class="epn">${e.episode}</div><div class="ep-meta"><div class="ept">${esc(t)}</div>${sub ? `<div class="eps-sub">${esc(sub)}</div>` : ''}${p && !p.done ? `<div class="ep-bar"><i style="width:${p.t / p.d * 100}%"></i></div>` : ''}</div>${p && p.done ? '<span class="ep-done">✓ Assistido</span>' : ''}<svg width="22" height="22" viewBox="0 0 24 24" fill="currentColor" style="color:var(--muted)"><path d="M8 5v14l11-7z"/></svg></div>`;
   }).join('');
+  $('#epList').onkeydown = e => { if (e.key === 'Enter' && e.target.classList.contains('ep')) { e.preventDefault(); e.target.click(); } };
   $('#epList').onclick = e => {
     const el = e.target.closest('.ep'); if (!el) return;
     const ep = s.eps[+el.dataset.n], p = S.progress[S.channels[ep.i].url];
