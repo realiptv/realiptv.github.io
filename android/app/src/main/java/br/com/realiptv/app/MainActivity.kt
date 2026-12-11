@@ -74,6 +74,10 @@ class MainActivity : Activity() {
     private var wasReady = false
     private var curLive = false
     private var sentMeta = false
+    // vigia de imagem travada (som andando, imagem parada)
+    private var lastRendered = -1
+    private var stuckSince = 0L
+    private var healStage = 0
 
     // ---------- identificação do usuário/servidor de vídeo ----------
     private val uas = listOf(
@@ -286,7 +290,35 @@ class MainActivity : Activity() {
             o.put("buf", p.bufferedPosition - p.currentPosition)
             o.put("live", p.isCurrentMediaItemLive || curLive)
             ev(o)
+            watchFrozen(p)
             main.postDelayed(this, 500)
+        }
+    }
+
+    private fun watchFrozen(p: ExoPlayer) {
+        val c = p.videoDecoderCounters
+        if (!p.isPlaying || p.videoFormat == null || c == null || inPip) { stuckSince = 0; return }
+        c.ensureUpdated()
+        val r = c.renderedOutputBufferCount
+        val now = System.currentTimeMillis()
+        if (r != lastRendered) { lastRendered = r; stuckSince = 0; return }
+        if (stuckSince == 0L) { stuckSince = now; return }
+        if (now - stuckSince < 4000) return
+        stuckSince = 0
+        when (healStage) {
+            0 -> {   // 1ª tentativa: troca o jeito de desenhar o vídeo, sem parar o canal
+                healStage = 1
+                ensurePlayerView(if (pvMode == "texture") "surface" else "texture")
+                playerView.player = p
+                applyRect(lastRect)
+                js("window.__app&&__app.toast('Ajustando a imagem...')")
+            }
+            1 -> {   // 2ª tentativa: reabre o canal
+                healStage = 2
+                p.seekToDefaultPosition(); p.prepare(); p.playWhenReady = true
+                js("window.__app&&__app.toast('Reabrindo a imagem do canal...')")
+            }
+            else -> {}
         }
     }
 
@@ -357,6 +389,7 @@ class MainActivity : Activity() {
         player = p
         playerView.player = p
         wasReady = false; sentMeta = false
+        lastRendered = -1; stuckSince = 0; healStage = 0
 
         p.addListener(object : Player.Listener {
             override fun onPlaybackStateChanged(state: Int) {
