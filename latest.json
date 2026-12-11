@@ -1,7 +1,7 @@
 {
-  "version": "1.9.12",
-  "url": "https://raw.githubusercontent.com/realiptv/realiptv.github.io/0c43b09878ca59afafbe0b01bf411f534a7b732b/REAL-IPTV.exe",
-  "sha256": "ac695429f334a80fb1e7ba5b5579149f53b9448fa0548c36328da649b00a9a00",
-  "size": 94694319,
-  "notes": "Tela inicial mais limpa."
+  "version": "1.9.13",
+  "url": "https://raw.githubusercontent.com/realiptv/realiptv.github.io/5c92e5da8b8389b3fe286c5aed7eb485ad5242c9/REAL-IPTV.exe",
+  "sha256": "be13d5f043e9281f5a39fd933dffef1290d0341b0d8fa84fd79777db9e9d28d7",
+  "size": 94693064,
+  "notes": "Nova tela inicial; Atualizar lista; Conta, Trocar lista e Sair em Configurações."
 }
