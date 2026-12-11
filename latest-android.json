@@ -1,8 +1,8 @@
 {
-  "version": "1.0.6",
-  "versionCode": 7,
+  "version": "1.0.7",
+  "versionCode": 8,
   "url": "https://raw.githubusercontent.com/realiptv/realiptv.github.io/main/REAL-IPTV.apk",
-  "sha256": "10e142666705fb2a9e5f74fa4445509ded762ec9856afa7d15a60919d6bc973f",
-  "size": 6612788,
-  "notes": "Corrige imagem parada no Fire TV e TV ao vivo sem pause."
+  "sha256": "8210ee24e011b544e5866a6734c530f006d13aa4b6013e1130c5c034966c6d1d",
+  "size": 6613292,
+  "notes": "Na TV: o controle anda só pelas pastas e canais; segure OK no canal para favoritar."
 }
