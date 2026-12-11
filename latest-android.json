@@ -1,8 +1,8 @@
 {
-  "version": "1.0.5",
-  "versionCode": 6,
-  "url": "https://raw.githubusercontent.com/realiptv/realiptv.github.io/main/REAL-IPTV.apk",
+  "version": "1.0.6",
+  "versionCode": 7,
+  "url": "/REAL-IPTV.apk",
   "sha256": "a75f950ebcd601adffa7d33db655d9eff7a6284226053028116454e0a15b7906",
   "size": 6611696,
-  "notes": "Melhorias internas e novos endereços de download da REAL IPTV."
+  "notes": "Corrige imagem parada no Fire TV e TV ao vivo sem pause."
 }
