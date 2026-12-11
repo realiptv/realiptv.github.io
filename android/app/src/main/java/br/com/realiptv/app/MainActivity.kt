@@ -656,6 +656,7 @@ class MainActivity : Activity() {
                 js("window.__natCb&&window.__natCb($id,$o)")
             }
         }
+        @JavascriptInterface fun epgFor(tid: String, name: String, hours: Int): String = try { Epg.forChannel(tid, name, hours) } catch (e: Throwable) { "[]" }
         @JavascriptInterface fun epgPrepare(json: String) { epgWant = try { JSONObject(json) } catch (e: Exception) { JSONObject() } }
         @JavascriptInterface fun checkUpdate(manual: Boolean) { main.post { this@MainActivity.checkUpdate(manual) } }
         @JavascriptInterface fun applyUpdate() { main.post { this@MainActivity.applyUpdate() } }

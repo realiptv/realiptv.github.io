@@ -122,6 +122,7 @@
         return await r.json();
       } catch (e) { return { ok: false, error: String(e) }; }
     },
+    epgFor: (tid, name, hours) => { try { return JSON.parse(N.epgFor(tid || '', name || '', hours || 12)); } catch (e) { return []; } },
     checkUpdate: () => N.checkUpdate(true),
     applyUpdate: async () => { N.applyUpdate(); return true; },
     onUpdate: cb => { updCb = cb; }

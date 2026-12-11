@@ -916,6 +916,11 @@ function epgUrl() {
 }
 function epgFor(c) {
   if (!EPG.data || !c) return null;
+  if (EPG.native) {   // Android: o guia fica no app nativo; pede só o canal que está na tela
+    let e = EPG.cache.get(c.url);
+    if (!e || Date.now() - e.t > 10 * 60000) { const v = SB.epgFor(c.tid || '', c.name || '', 10); e = { t: Date.now(), v: v && v.length ? v : null }; EPG.cache.set(c.url, e); }
+    return e.v;
+  }
   if (c._ek === undefined) {
     const t = String(c.tid || '').toLowerCase();
     c._ek = (t && EPG.data[t]) ? t : ((EPG.byName[epgNorm(c.name)] || '').toLowerCase() || null);
@@ -946,6 +951,7 @@ function renderNowEpg(c) {
   box.innerHTML = h; box.classList.remove('hidden'); $('#nowGroup').classList.add('hidden');
 }
 function epgChanged() {
+  if (EPG.cache) EPG.cache.clear();
   for (const c of S.channels || []) delete c._ek;
   const has = !!(EPG.data && settings.epg && Object.keys(EPG.data).length);
   $('#guideBtn').classList.toggle('hidden', !has);
@@ -958,7 +964,10 @@ async function loadEpg(force) {
   EPG.loading = true; if (force) toast('Baixando o guia de programação...', 20000);
   try {
     const r = await SB.epgLoad({ url, force: !!force, ids: [...new Set(live.map(c => c.tid).filter(Boolean))], names: [...new Set(live.map(c => c.name))] });
-    if (r && r.ok) {
+    if (r && r.ok && SB.epgFor) {
+      EPG.native = true; EPG.cache = new Map(); EPG.data = (r.count || 0) > 0 ? { native: 1 } : null; epgChanged();
+      if (force) toast(r.count ? `✓ Guia carregado: ${fmt(r.count)} canais com programação` : 'O guia da lista veio vazio para estes canais.', 4000);
+    } else if (r && r.ok) {
       EPG.data = r.data || {}; EPG.byName = r.byName || {}; epgChanged();
       const n = live.filter(c => epgFor(c)).length;
       if (force) toast(n ? `✓ Guia carregado: ${fmt(n)} canais com programação` : 'O guia da lista veio vazio para estes canais.', 4000);
@@ -971,7 +980,7 @@ setInterval(() => loadEpg(false), 3 * 3600e3);
 
 const GPX = 5; // pixels por minuto na grade
 function openGuide() {
-  const chans = L.filtered.map(i => S.channels[i]).filter(c => epgFor(c)).slice(0, 400);
+  const chans = []; for (const i of L.filtered) { if (chans.length >= (EPG.native ? 150 : 400)) break; const c = S.channels[i]; if (epgFor(c)) chans.push(c); }
   const t0 = Math.floor(Date.now() / 1800000) * 1800000, t1 = t0 + 8 * 3600e3;
   const W = (t1 - t0) / 60000 * GPX;
   let times = '<div class="corner"></div>';
@@ -2214,6 +2223,7 @@ window.__app = {
   get P() { return P; }, get settings() { return settings; }, get S() { return S; }, get L() { return L; }, ROW,
   renderList, fsEl, stepLive, togglePlay, armIdle, back, toast, closeModal, toggleFav, openGuide
 };
+if (SB && SB.native && SB.appVersion) { const hv = $('.home-ver'); if (hv) hv.textContent = 'v' + SB.appVersion; }
 (async function boot() {
   enforceLicense();
   syncLicense();
