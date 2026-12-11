@@ -1,8 +1,8 @@
 {
-  "version": "1.0.8",
-  "versionCode": 9,
+  "version": "1.0.9",
+  "versionCode": 10,
   "url": "https://raw.githubusercontent.com/realiptv/realiptv.github.io/main/REAL-IPTV.apk",
-  "sha256": "b749d1d682004e13c6183a36433d3bcb5e74d14c3c9c70b06716b3125de9e62a",
-  "size": 6614276,
-  "notes": "Corrige imagem parada em alguns aparelhos (ajuste automático)."
+  "sha256": "11031d65599b54d87395cb37e15602b3474f498dcdf8e3649fd271e02ad0fcfb",
+  "size": 6616080,
+  "notes": "Corrige travamento ao abrir e na tela inicial (guia de programação mais leve)."
 }
