@@ -362,6 +362,7 @@ input[type=search]::-webkit-search-cancel-button{-webkit-appearance:none;appeara
 .nat-hole{background:transparent!important;background-image:none!important}
 html.is-native #video{background:transparent!important;opacity:0!important}
 html.is-native .tips{display:none}
+.player.is-live #playBtn{display:none}
 html.nat-solo body *{visibility:hidden}
 html.nat-solo .nat-solo-root,html.nat-solo .nat-solo-root *,html.nat-solo #modal,html.nat-solo #modal *,html.nat-solo #toast,html.nat-solo #updPill,html.nat-solo #updPill *{visibility:visible}
 .pfs{position:fixed!important;inset:0!important;z-index:60!important;width:auto!important;height:auto!important;max-width:none!important;max-height:none!important;aspect-ratio:auto!important;border-radius:0!important;box-shadow:none!important;margin:0!important}
@@ -607,7 +608,7 @@ html.is-tv .star{display:none}
         </div>
         <div class="continue hidden" id="continueBox"><h3>Continuar assistindo</h3><div class="crow" id="continueRow"></div></div>
       </div>
-      <div class="home-ver">v1.9.8</div>
+      <div class="home-ver">v1.9.9</div>
     </div>
 
     <!-- TV AO VIVO -->
@@ -628,7 +629,7 @@ html.is-tv .star{display:none}
             <button class="icon-btn" id="nowStar" title="Favoritar"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><path d="M12 2.5l2.9 6 6.6.8-4.9 4.5 1.3 6.5L12 17l-5.9 3.3 1.3-6.5L2.5 9.3l6.6-.8z"/></svg></button>
           </div>
         </div>
-        <div class="tips"><span><kbd>Espaço</kbd> play/pause</span><span><kbd>F</kbd> tela cheia</span><span><kbd>M</kbd> mudo</span><span><kbd>↑</kbd><kbd>↓</kbd> trocar canal</span><span><kbd>/</kbd> buscar</span><span><kbd>Esc</kbd> voltar</span></div>
+        <div class="tips"><span><kbd>F</kbd> tela cheia</span><span><kbd>M</kbd> mudo</span><span><kbd>↑</kbd><kbd>↓</kbd> trocar canal</span><span><kbd>/</kbd> buscar</span><span><kbd>Esc</kbd> voltar</span></div>
       </section>
     </div>
 
@@ -743,7 +744,7 @@ html.is-tv .star{display:none}
 <script>
 (() => {
 'use strict';
-const VERSION = '1.9.8';
+const VERSION = '1.9.9';
 
 /* ================= Utilidades ================= */
 const $ = s => document.querySelector(s);
@@ -796,7 +797,7 @@ async function putText(id, text) { memText[id] = text; try { await IDB.set('pl_'
 async function getText(id) { if (memText[id]) return memText[id]; try { return await IDB.get('pl_' + id); } catch (e) { return null; } }
 async function delText(id) { delete memText[id]; try { await IDB.del('pl_' + id); } catch (e) {} }
 
-const DEFAULT_SETTINGS = { cfgVersion: 2, useListHost: true, liveMode: 'ffmpeg', liveBuffer: 15, ua: 'auto', timeout: 12, autoNext: true, resume: true, autoRefresh: true, sort: 'list', startView: 'home', epg: true, fsFit: 'zoom' };
+const DEFAULT_SETTINGS = { cfgVersion: 2, useListHost: true, liveMode: 'ffmpeg', liveBuffer: 15, ua: 'auto', timeout: 12, autoNext: true, resume: true, autoRefresh: true, sort: 'list', startView: 'home', epg: true, fsFit: 'zoom', videoMode: 'auto' };
 const settings = Object.assign({}, DEFAULT_SETTINGS, LS.get(K.SET, {}));
 // Novo padrão da TV ao vivo (sempre estável + buffer de 15s) aplicado uma vez em quem já tinha o app
 if ((settings.cfgVersion || 1) < 2) { settings.cfgVersion = 2; settings.liveMode = 'ffmpeg'; settings.liveBuffer = 15; LS.set(K.SET, settings); }
@@ -1828,7 +1829,7 @@ $('#copyBtn').addEventListener('click', async () => {
 let seeking = false;
 function updatePlayIcon() { $('#playBtn').innerHTML = video.paused ? ICON.play : ICON.pause; }
 function updateVolIcon() { $('#muteBtn').innerHTML = (video.muted || video.volume === 0) ? ICON.mute : ICON.vol; $('#volume').value = video.muted ? 0 : video.volume; }
-function togglePlay() { if (!P) return; if (LB.filling) return; if (video.paused) video.play().catch(() => {}); else video.pause(); }
+function togglePlay() { if (!P) return; if (LB.filling) return; if (P.live) { if (video.paused) video.play().catch(() => {}); return; } /* TV ao vivo não pausa */ if (video.paused) video.play().catch(() => {}); else video.pause(); }
 function seekBy(s) { if (!P || P.live) return; seekTo(curT() + s); armIdle(); }
 $('#playBtn').addEventListener('click', togglePlay);
 video.addEventListener('click', togglePlay);
@@ -2060,6 +2061,7 @@ function renderSettings() {
     ${SB && SB.native ? '' : row('Modo da TV ao vivo', 'Automático: se um canal travar muito, muda sozinho para o modo estável. Estável: usa sempre o conversor (mais leve de travar, demora 1-2s a mais para abrir).', sel('liveMode', [['ffmpeg', 'Sempre estável (recomendado)'], ['auto', 'Automático'], ['padrao', 'Padrão (abre mais rápido)']]))}
     ${row('Buffer da TV ao vivo', 'Quantos segundos de vídeo juntar quando a transmissão oscila. Mais = menos travadas, porém um pouco mais de atraso.', sel('liveBuffer', [[8, '8 segundos'], [15, '15 segundos (recomendado)'], [20, '20 segundos'], [30, '30 segundos']]))}
     ${row('Usar o site da lista para os vídeos', 'Recomendado. Os vídeos são pedidos pelo mesmo endereço do link da lista (como o IPTV Smarters faz), em vez do número de servidor que vem dentro da lista.', sw('useListHost'))}
+    ${SB && SB.native ? row('Modo de vídeo', 'Se o som funcionar mas a imagem ficar parada, troque esta opção.', sel('videoMode', [['auto', 'Automático (recomendado)'], ['texture', 'Compatível (TV / Fire Stick)'], ['surface', 'Leve (celular)']])) : ''}
     ${SB && SB.native ? row('Imagem na tela cheia', 'Como o vídeo ocupa a tela do celular ou da TV quando está em tela cheia.', sel('fsFit', [['zoom', 'Preencher a tela toda (recomendado)'], ['fit', 'Imagem inteira (com bordas)'], ['fill', 'Esticar']])) : ''}
     ${row('Identificação do player', 'Alguns servidores só aceitam certos players. Se um canal não abrir, teste outra opção.', sel('ua', [['auto', 'Automático'], ['vlc', 'VLC'], ['smarters', 'IPTV Smarters'], ['okhttp', 'Android (okhttp)'], ['browser', 'Navegador']]))}
     ${row('Tempo de espera', 'Quanto tempo esperar antes de desistir de um canal que não abre.', sel('timeout', [[8, '8 segundos'], [12, '12 segundos'], [20, '20 segundos'], [30, '30 segundos']]))}

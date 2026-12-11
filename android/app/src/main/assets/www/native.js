@@ -50,7 +50,7 @@
       this.error = null; this.paused = false; this._t = 0; this._d = NaN; this._buf = 0;
       let live = false, st = {};
       try { const A = window.__app; live = !!(A.P && A.P.live); st = A.settings; } catch (e) {}
-      N.open(this._src, JSON.stringify({ live, buffer: +st.liveBuffer || 15, timeout: (+st.timeout || 12) * 1000, ua: st.ua || 'auto' }));
+      N.open(this._src, JSON.stringify({ live, buffer: +st.liveBuffer || 15, timeout: (+st.timeout || 12) * 1000, ua: st.ua || 'auto', vmode: st.videoMode || 'auto' }));
       this._rect(true);
     }
     play() { if (this._src && this.paused) { this.paused = false; N.resume(); this._fire('play'); } return Promise.resolve(); }

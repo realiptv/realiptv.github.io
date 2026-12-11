@@ -64,6 +64,7 @@ class MainActivity : Activity() {
     private lateinit var root: FrameLayout
     private lateinit var web: WebView
     private lateinit var playerView: PlayerView
+    private var pvMode = "surface"
     private var player: ExoPlayer? = null
     private val main = Handler(Looper.getMainLooper())
     private val io = Executors.newCachedThreadPool()
@@ -98,16 +99,8 @@ class MainActivity : Activity() {
         root = FrameLayout(this)
         root.setBackgroundColor(Color.parseColor("#0A0C11"))
 
-        playerView = PlayerView(this).apply {
-            useController = false
-            setShutterBackgroundColor(Color.BLACK)
-            setBackgroundColor(Color.BLACK)
-            resizeMode = AspectRatioFrameLayout.RESIZE_MODE_FIT
-            visibility = View.GONE
-            isFocusable = false
-            keepScreenOn = true
-        }
-        root.addView(playerView, FrameLayout.LayoutParams(1, 1))
+        playerView = makePlayerView(if (isTV) "texture" else "surface")
+        root.addView(playerView, 0, FrameLayout.LayoutParams(1, 1))
 
         web = WebView(this)
         web.setBackgroundColor(Color.TRANSPARENT)
@@ -156,6 +149,30 @@ class MainActivity : Activity() {
 
         main.postDelayed({ checkUpdate(false) }, 15000)
         main.postDelayed(object : Runnable { override fun run() { checkUpdate(false); main.postDelayed(this, 3600_000) } }, 3600_000)
+    }
+
+    // "surface" = mais leve; "texture" = mais compatível (alguns Fire TV travam a imagem no modo surface)
+    private fun makePlayerView(mode: String): PlayerView {
+        pvMode = mode
+        val v = layoutInflater.inflate(if (mode == "texture") R.layout.pv_texture else R.layout.pv_surface, root, false) as PlayerView
+        v.useController = false
+        v.setShutterBackgroundColor(Color.BLACK)
+        v.setBackgroundColor(Color.BLACK)
+        v.resizeMode = AspectRatioFrameLayout.RESIZE_MODE_FIT
+        v.visibility = View.GONE
+        v.isFocusable = false
+        v.keepScreenOn = true
+        return v
+    }
+    private fun ensurePlayerView(mode: String) {
+        if (mode == pvMode) return
+        val old = playerView
+        val rm = old.resizeMode
+        old.player = null
+        root.removeView(old)
+        playerView = makePlayerView(mode)
+        playerView.resizeMode = rm
+        root.addView(playerView, 0, FrameLayout.LayoutParams(1, 1))
     }
 
     private fun detectTV(): Boolean {
@@ -229,6 +246,12 @@ class MainActivity : Activity() {
         }
     }
 
+    override fun onStart() {
+        super.onStart()
+        // voltou para o app: TV ao vivo continua do ponto atual (não fica "pausada")
+        player?.let { if (curLive) { it.seekToDefaultPosition(); it.playWhenReady = true } }
+    }
+
     override fun onStop() {
         super.onStop()
         if (!inPip) player?.playWhenReady = false
@@ -297,6 +320,8 @@ class MainActivity : Activity() {
 
     private fun openPlayer(url: String, opts: JSONObject) {
         releasePlayer()
+        val vm = opts.optString("vmode", "auto")
+        ensurePlayerView(when (vm) { "texture" -> "texture"; "surface" -> "surface"; else -> if (isTV) "texture" else "surface" })
         val live = opts.optBoolean("live", false)
         curLive = live
         val bufSec = opts.optInt("buffer", 15).coerceIn(4, 60)
@@ -311,7 +336,6 @@ class MainActivity : Activity() {
             .setKeepPostFor302Redirects(true)
         val dsf = DefaultDataSource.Factory(this, http)
         val ext = DefaultExtractorsFactory()
-            .setTsExtractorFlags(DefaultTsPayloadReaderFactory.FLAG_ALLOW_NON_IDR_KEYFRAMES or DefaultTsPayloadReaderFactory.FLAG_DETECT_ACCESS_UNITS)
             .setTsExtractorTimestampSearchBytes(1500 * 188)
             .setConstantBitrateSeekingEnabled(true)
         val msf = DefaultMediaSourceFactory(dsf, ext)
