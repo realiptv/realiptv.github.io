@@ -1,7 +1,7 @@
 {
-  "version": "1.9.9",
+  "version": "1.9.10",
   "url": "https://raw.githubusercontent.com/realiptv/realiptv.github.io/main/REAL-IPTV.exe",
-  "sha256": "ea08a91b8e428456e9bfeb70f0d2c28477a36777db570acf8d42fb32c53fa541",
-  "size": 94688701,
-  "notes": "TV ao vivo não pausa mais (evita parecer travado)."
+  "sha256": "5d7c46b3f8a2568da026352c0834270076a7c9e816df9d4617024967fa904413",
+  "size": 94694462,
+  "notes": "Nova tela de carregamento com o logo e o percentual."
 }
