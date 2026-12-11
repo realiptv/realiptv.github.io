@@ -1,0 +1,2239 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#0a0c11">
+<title>REAL IPTV</title>
+<script src="native.js"></script>
+<script src="lib/hls.min.js"></script>
+<script src="lib/mpegts.js"></script>
+<script src="lib/qrcode.js"></script>
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+:root{
+  --bg:#0a0c11;--panel:#10131a;--panel2:#161a23;--hover:#1c2130;--line:#222837;
+  --text:#e9ecf2;--muted:#8b93a7;--accent:#ff7a00;--accent2:#ffb020;--star:#fbbf24;--danger:#f87171;--ok:#34d399;
+  --tile:rgba(14,80,190,.62);--tileHover:rgba(24,120,255,.85);
+}
+html,body{height:100%;background:var(--bg);color:var(--text);font:14px/1.4 system-ui,-apple-system,"Segoe UI",Roboto,Ubuntu,sans-serif;-webkit-font-smoothing:antialiased;overflow:hidden}
+button{font:inherit;color:inherit;background:none;border:0;cursor:pointer}
+input,select{font:inherit;color:inherit}
+svg{display:block}
+.hidden{display:none!important}
+::-webkit-scrollbar{width:8px;height:8px}
+::-webkit-scrollbar-thumb{background:#2a3142;border-radius:8px}
+::-webkit-scrollbar-track{background:transparent}
+input[type=search]::-webkit-search-cancel-button{-webkit-appearance:none;appearance:none}
+.muted{color:var(--muted)}
+
+/* Botões */
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;padding:10px 16px;border-radius:12px;font-weight:600;transition:.15s;white-space:nowrap}
+.btn-primary{background:linear-gradient(135deg,#ff8a00,#ff5200);color:#fff}
+.btn-primary:hover{filter:brightness(1.1)}
+.btn-primary:disabled{opacity:.6;cursor:wait}
+.btn-ghost{background:var(--panel2);border:1px solid var(--line)}
+.btn-ghost:hover{background:var(--hover)}
+.btn-danger{background:rgba(248,113,113,.12);color:#fca5a5;border:1px solid rgba(248,113,113,.3)}
+.btn-danger:hover{background:rgba(248,113,113,.2)}
+.btn-sm{padding:7px 12px;font-size:13px;border-radius:10px}
+.icon-btn{width:40px;height:40px;border-radius:10px;display:grid;place-items:center;color:#c9cfdc;flex-shrink:0;transition:.15s}
+.icon-btn:hover{background:var(--hover);color:#fff}
+.input{width:100%;background:var(--panel2);border:1px solid var(--line);border-radius:12px;padding:12px 14px;outline:none;transition:.15s}
+.input:focus{border-color:var(--accent);box-shadow:0 0 0 3px rgba(255,122,0,.2)}
+.brand{display:flex;align-items:center;gap:10px;font-weight:800;font-size:18px;white-space:nowrap}
+.brand-logo{width:34px;height:34px;border-radius:10px;display:grid;place-items:center;background:linear-gradient(135deg,var(--accent),#ff8a3c);box-shadow:0 6px 20px rgba(255,122,0,.4)}
+
+/* ---------- Tela de adicionar lista ---------- */
+#setup{position:fixed;inset:0;overflow:auto;display:flex;align-items:center;justify-content:center;padding:24px;z-index:40;
+  background:radial-gradient(900px 500px at 15% -10%,rgba(255,122,0,.22),transparent 60%),radial-gradient(700px 500px at 110% 110%,rgba(255,138,60,.12),transparent 60%),var(--bg)}
+.setup-card{width:100%;max-width:560px;background:rgba(16,19,26,.9);border:1px solid var(--line);border-radius:20px;padding:30px;box-shadow:0 30px 80px rgba(0,0,0,.45)}
+.setup-card h1{font-size:25px;margin:20px 0 6px;line-height:1.2}
+.setup-card p.sub{color:var(--muted);margin-bottom:18px}
+.lbl{display:block;font-size:12px;color:var(--muted);margin:0 0 6px;text-transform:uppercase;letter-spacing:.8px}
+.drop{display:block;width:100%;border:2px dashed #2c3346;border-radius:16px;padding:24px 18px;text-align:center;cursor:pointer;transition:.2s;background:var(--panel2);margin-top:16px}
+.drop:hover,.drop.drag{border-color:var(--accent);background:rgba(255,122,0,.07)}
+.drop .ic{width:46px;height:46px;margin:0 auto 10px;border-radius:14px;display:grid;place-items:center;background:rgba(255,122,0,.15);color:#ff9aa2}
+.drop strong{display:block;font-size:15px}
+.drop span{color:var(--muted);font-size:13px}
+.divider{display:flex;align-items:center;gap:12px;color:var(--muted);font-size:12px;text-transform:uppercase;letter-spacing:1px;margin:18px 0}
+.divider:before,.divider:after{content:"";flex:1;height:1px;background:var(--line)}
+.url-row{display:flex;gap:8px}
+.setup-card{max-width:760px;margin:auto 0;padding:22px 30px}
+#setup{align-items:flex-start}
+.setup-card h1{margin:10px 0 4px!important;font-size:23px!important}
+.setup-card .sub{margin-bottom:12px}
+.stabs{display:flex;gap:6px;background:var(--panel2);border:1px solid var(--line);border-radius:14px;padding:5px;margin:4px 0 18px}
+.stab{flex:1;display:flex;align-items:center;justify-content:center;gap:8px;padding:11px 10px;border-radius:10px;border:2px solid transparent;background:none;color:#c9cfdc;font:inherit;font-weight:700;font-size:14px;cursor:pointer;white-space:nowrap}
+.stab:hover,.stab:focus{border-color:var(--accent);outline:none;color:#fff}
+.stab.active{background:linear-gradient(135deg,var(--accent),#ff5a00);color:#fff}
+.spanel .lbl{margin-top:4px}
+.sgrid{display:grid;grid-template-columns:1fr 1fr;gap:14px;margin-bottom:10px}
+.qk-lbl{margin-top:8px!important}
+.qk{display:flex;flex-wrap:wrap;gap:7px;margin:8px 0 14px}
+.qk button{background:#1b2030;border:1.5px solid #2c3346;color:#f0f2f7;font:700 13px ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;padding:7px 11px;border-radius:9px;cursor:pointer}
+.qk button:hover,.qk button:focus{border-color:var(--accent);color:#fff;outline:none;background:#2a2017}
+.qk button:active{transform:scale(.96)}
+.qk .qk-del{font-family:inherit;color:#c9cfdc}
+.pass-row{display:flex;gap:8px;align-items:center}
+.pass-row .input{flex:1;min-width:0}
+.eye{flex-shrink:0;width:44px;height:44px;border:1px solid var(--line);border-radius:12px;background:var(--panel2)}
+.btn-wide{width:100%;padding:14px;font-size:16px;margin-top:8px}
+.drop-sm{padding:14px;margin-top:14px}
+.drop-sm strong{font-size:14px}
+@media (max-width:600px){.sgrid{grid-template-columns:1fr}.stab{font-size:12.5px;gap:5px;padding:10px 4px}.stab svg{display:none}.setup-card{padding:20px}}
+.url-row .input{flex:1;min-width:0}
+.status{margin-top:16px;padding:12px 14px;border-radius:12px;font-size:13px;display:none}
+.status.show{display:block}
+.status.err{background:rgba(248,113,113,.1);border:1px solid rgba(248,113,113,.3);color:#fecaca}
+.status.info{background:rgba(255,138,60,.1);border:1px solid rgba(255,138,60,.3);color:#fed7aa}
+.setup-foot{display:flex;justify-content:space-between;align-items:center;margin-top:20px;color:var(--muted);font-size:12px;gap:10px;flex-wrap:wrap}
+
+/* ---------- Estrutura ---------- */
+#app{position:fixed;inset:0;display:grid;grid-template-rows:60px 1fr}
+#app.at-home{grid-template-rows:1fr}
+#app.at-home #topbar{display:none}
+#topbar{display:flex;align-items:center;gap:12px;padding:0 14px;border-bottom:1px solid var(--line);background:rgba(10,12,17,.92);z-index:20}
+#viewTitle{font-weight:800;font-size:17px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0}
+#menuBtn{display:none}
+.search{flex:1;max-width:480px;position:relative;margin-left:auto}
+.search>svg{position:absolute;left:12px;top:50%;transform:translateY(-50%);color:var(--muted);pointer-events:none}
+.search input{width:100%;background:var(--panel2);border:1px solid var(--line);border-radius:999px;padding:10px 38px;outline:none}
+.search input:focus{border-color:var(--accent)}
+#clearSearch{position:absolute;right:6px;top:50%;transform:translateY(-50%);width:28px;height:28px;border-radius:50%;display:grid;place-items:center;color:var(--muted)}
+#clearSearch:hover{background:var(--hover);color:#fff}
+.clock{color:var(--muted);font-weight:600;font-variant-numeric:tabular-nums;white-space:nowrap}
+#views{position:relative;min-height:0}
+.view{position:absolute;inset:0;min-height:0}
+
+/* ---------- Início ---------- */
+#v-home{overflow:hidden}
+.home-bg{position:absolute;inset:-60px;display:grid;grid-template-columns:repeat(9,1fr);gap:10px;transform:rotate(-8deg) scale(1.15);opacity:.55;filter:saturate(.9)}
+.home-bg div{aspect-ratio:2/3;border-radius:10px;background:#1a1f2b center/cover no-repeat}
+.home-shade{position:absolute;inset:0;background:radial-gradient(ellipse at 50% 45%,rgba(10,12,17,.55),rgba(10,12,17,.93) 75%),linear-gradient(rgba(10,12,17,.4),rgba(10,12,17,.85))}
+.home-in{position:absolute;inset:0;overflow:auto;display:flex;flex-direction:column;align-items:center;padding:28px 28px 24px}
+.home-top{width:100%;display:flex;justify-content:space-between;align-items:flex-start;gap:12px}
+.home-meta{text-align:right;color:#e5e7eb;font-size:15px;text-shadow:0 2px 8px #000}
+.home-meta small{display:block;color:#aab1c2;font-size:12px;margin-top:2px}
+.home-brand{display:flex;flex-direction:column;align-items:center;gap:6px;margin:auto 0 18px}
+.home-in::after{content:"";margin-top:auto}
+.home-logo{height:clamp(110px,17vh,190px);filter:drop-shadow(0 10px 30px rgba(0,0,0,.6))}
+.home-brand .name{font-size:26px;font-weight:900;letter-spacing:.5px;text-shadow:0 4px 20px #000}
+.tiles{display:grid;grid-template-columns:1.25fr 1fr 1fr 1.05fr;grid-template-rows:1fr 1fr;gap:16px;width:100%;max-width:1180px;height:clamp(270px,46vh,460px)}
+.tile{position:relative;background:var(--tile);border:1px solid rgba(255,255,255,.08);border-radius:10px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:12px;color:#fff;font-size:16px;font-weight:500;transition:transform .15s,background .15s,box-shadow .15s;backdrop-filter:blur(2px);text-align:center;padding:10px}
+.tile:hover,.tile:focus-visible{background:var(--tileHover);transform:scale(1.03);box-shadow:0 12px 40px rgba(24,120,255,.45);outline:none;z-index:1}
+.tile svg{width:54px;height:54px}
+.tile .count{font-size:12px;color:rgba(255,255,255,.75);margin-top:-6px}
+.tile.big{grid-row:1/3;font-size:24px;gap:18px}
+.tile.big svg{width:120px;height:120px}
+.side-btns{grid-column:4;grid-row:1/3;display:flex;flex-direction:column;justify-content:center;gap:14px}
+.wide-btn{display:flex;align-items:center;gap:16px;padding:16px 22px;border:1.5px solid rgba(255,122,0,.7);border-radius:8px;background:rgba(10,12,17,.35);color:#fff;font-size:16px;transition:.15s;text-align:left}
+.wide-btn:hover,.wide-btn:focus-visible{background:var(--tile);outline:none}
+.wide-btn svg{width:26px;height:26px;flex-shrink:0}
+.continue{width:100%;max-width:1180px;margin-top:26px}
+.continue h3{font-size:15px;margin-bottom:10px;text-shadow:0 2px 8px #000}
+.crow{display:flex;gap:12px;overflow-x:auto;padding-bottom:6px}
+.citem{flex:0 0 210px;background:rgba(16,19,26,.85);border:1px solid var(--line);border-radius:10px;overflow:hidden;cursor:pointer;transition:.15s;text-align:left}
+.citem:hover{border-color:var(--accent);transform:translateY(-2px)}
+.citem .ct{display:flex;gap:10px;padding:10px;align-items:center}
+.citem .mini{width:40px;height:58px;border-radius:6px;flex-shrink:0;position:relative;overflow:hidden}
+.citem .nm{font-weight:600;font-size:13px;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.citem .sb{font-size:12px;color:var(--muted)}
+.home-ver{position:absolute;right:20px;bottom:14px;color:#c9cfdc;font-size:15px;text-shadow:0 2px 8px #000;pointer-events:none}
+
+/* ---------- Layout com barra lateral (ao vivo / filmes / séries) ---------- */
+.with-side{display:grid;grid-template-columns:240px 1fr}
+#v-live{grid-template-columns:240px 360px 1fr}
+.side{border-right:1px solid var(--line);background:var(--panel);display:flex;flex-direction:column;min-height:0}
+.side-head{padding:14px 12px 8px}
+.side-head input{width:100%;background:var(--panel2);border:1px solid var(--line);border-radius:10px;padding:8px 12px;outline:none;font-size:13px}
+.side-head input:focus{border-color:var(--accent)}
+.cat-list{overflow-y:auto;padding:4px 8px 16px;flex:1}
+.cat{width:100%;display:flex;align-items:center;gap:10px;padding:9px 10px;border-radius:10px;text-align:left;color:#c5cbd8;transition:.12s}
+.cat:hover{background:var(--hover);color:#fff}
+.cat.active{background:linear-gradient(90deg,rgba(255,122,0,.28),rgba(255,122,0,.05));color:#fff;box-shadow:inset 3px 0 0 var(--accent)}
+.cat .cname{flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.cat .cnum{font-size:11px;color:var(--muted);background:var(--panel2);padding:2px 7px;border-radius:999px}
+.cat .cic{width:18px;height:18px;flex-shrink:0;color:var(--muted)}
+.cat.active .cic{color:#ff9aa2}
+.cat-sep{font-size:11px;text-transform:uppercase;letter-spacing:1px;color:var(--muted);padding:14px 10px 6px}
+.col{display:flex;flex-direction:column;min-height:0}
+.col-head{display:flex;align-items:baseline;justify-content:space-between;gap:10px;padding:14px 16px 10px;border-bottom:1px solid var(--line)}
+.col-title{font-weight:700;font-size:15px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.col-count{color:var(--muted);font-size:12px;white-space:nowrap}
+
+/* Lista de canais */
+#chanCol{border-right:1px solid var(--line)}
+#list{flex:1;overflow-y:auto;position:relative;min-height:0}
+#listSpacer{width:1px}
+#listItems{position:absolute;top:0;left:0;right:0}
+.row{height:64px;display:flex;align-items:center;gap:12px;padding:0 10px 0 14px;cursor:pointer;border-bottom:1px solid rgba(34,40,55,.5);transition:background .1s}
+.row:hover{background:var(--panel2)}
+.row.active{background:rgba(255,122,0,.14);box-shadow:inset 3px 0 0 var(--accent)}
+.logo{width:48px;height:40px;border-radius:8px;background:#1a1f2b;flex-shrink:0;position:relative;overflow:hidden;display:grid;place-items:center;font-weight:800;font-size:13px;color:#7d86a0}
+.logo img{position:absolute;inset:0;width:100%;height:100%;object-fit:contain;padding:3px;background:#1a1f2b}
+.meta{flex:1;min-width:0}
+.meta .name{font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.meta .grp{font-size:12px;color:var(--muted);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.eq{display:none;gap:2px;align-items:flex-end;height:14px;margin-right:2px}
+.row.active .eq{display:flex}
+.eq i{width:3px;background:var(--accent2);border-radius:2px;animation:eq 1s infinite ease-in-out}
+.eq i:nth-child(2){animation-delay:.2s}.eq i:nth-child(3){animation-delay:.4s}
+@keyframes eq{0%,100%{height:4px}50%{height:14px}}
+.star{width:36px;height:36px;border-radius:50%;display:grid;place-items:center;color:#4b5368;flex-shrink:0;transition:.15s}
+.star:hover{background:var(--hover);color:var(--star)}
+.star.on{color:var(--star)}
+.star.on svg{fill:currentColor}
+.empty{padding:40px 24px;text-align:center;color:var(--muted)}
+.empty strong{display:block;color:var(--text);margin-bottom:6px;font-size:15px}
+#livePlayerCol{display:flex;flex-direction:column;min-height:0;overflow-y:auto;padding:18px;gap:14px}
+.now{display:flex;align-items:center;gap:14px;background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:14px}
+.now .logo{width:64px;height:52px}
+.now .meta .name{font-size:17px}
+.now-actions{display:flex;gap:6px}
+.now-actions .icon-btn{background:var(--panel2);border:1px solid var(--line)}
+#nowStar.on{color:var(--star)}
+#nowStar.on svg{fill:currentColor}
+.tips{color:var(--muted);font-size:12px;display:flex;gap:14px;flex-wrap:wrap}
+.tips kbd{background:var(--panel2);border:1px solid var(--line);border-bottom-width:2px;border-radius:6px;padding:1px 6px;font-family:inherit;font-size:11px;color:#c9cfdc}
+
+/* Grade de capas */
+.grid-scroller{flex:1;overflow-y:auto;position:relative;min-height:0}
+.grid-inner{position:relative}
+.card{position:absolute;cursor:pointer;border-radius:10px;transition:transform .15s}
+.card:hover{transform:translateY(-4px)}
+.card:hover .poster{box-shadow:0 0 0 2px var(--accent),0 14px 30px rgba(0,0,0,.5)}
+.poster{position:relative;width:100%;aspect-ratio:2/3;border-radius:10px;overflow:hidden;background:#1a1f2b;box-shadow:0 6px 18px rgba(0,0,0,.35);transition:box-shadow .15s}
+.ph{position:absolute;inset:0;display:flex;align-items:flex-end;padding:12px;font-weight:800;font-size:15px;line-height:1.2;color:rgba(255,255,255,.92)}
+.poster img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+.fav-badge{position:absolute;top:8px;right:8px;width:26px;height:26px;border-radius:50%;background:rgba(0,0,0,.65);display:grid;place-items:center;color:var(--star);font-size:14px}
+.ep-badge{position:absolute;top:8px;left:8px;font-size:11px;font-weight:700;background:rgba(0,0,0,.7);padding:3px 7px;border-radius:6px}
+.pbar{position:absolute;left:0;right:0;bottom:0;height:4px;background:rgba(255,255,255,.2)}
+.pbar i{display:block;height:100%;background:var(--accent)}
+.ctitle{margin-top:8px;font-weight:600;font-size:13px;line-height:1.3;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.csub{font-size:12px;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+
+/* Página da série */
+#v-serie{overflow-y:auto}
+.hero{position:relative;overflow:hidden;border-bottom:1px solid var(--line)}
+.hero-bg{position:absolute;inset:-40px;background:#111 center/cover no-repeat;filter:blur(30px) brightness(.4);transform:scale(1.1)}
+.hero-in{position:relative;display:flex;gap:26px;padding:28px;align-items:flex-end}
+.hero-poster{width:190px;flex-shrink:0}
+.hero h1{font-size:30px;line-height:1.15;margin-bottom:8px}
+.hero .info{color:#c9cfdc;margin-bottom:16px}
+.hero-actions{display:flex;gap:10px;flex-wrap:wrap}
+.hero-actions .fav.on{color:var(--star);border-color:rgba(251,191,36,.5)}
+.seasons{display:flex;gap:8px;padding:18px 28px 6px;overflow-x:auto}
+.season-btn{padding:8px 16px;border-radius:999px;background:var(--panel2);border:1px solid var(--line);white-space:nowrap;font-weight:600}
+.season-btn.active{background:var(--accent);border-color:var(--accent);color:#fff}
+.eps{padding:10px 28px 40px;display:flex;flex-direction:column;gap:8px}
+.ep{display:flex;align-items:center;gap:14px;padding:12px 14px;background:var(--panel);border:1px solid var(--line);border-radius:12px;cursor:pointer;transition:.12s}
+.ep:hover{border-color:var(--accent);background:var(--panel2)}
+.ep.last{border-color:rgba(255,122,0,.6)}
+.epn{width:46px;height:46px;border-radius:10px;background:var(--panel2);display:grid;place-items:center;font-weight:800;color:#c9cfdc;flex-shrink:0}
+.ep-meta{flex:1;min-width:0}
+.ept{font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.eps-sub{font-size:12px;color:var(--muted)}
+.ep-bar{height:3px;background:var(--line);border-radius:3px;margin-top:6px;overflow:hidden;max-width:260px}
+.ep-bar i{display:block;height:100%;background:var(--accent)}
+.ep-done{color:var(--ok);font-weight:700;font-size:13px;white-space:nowrap}
+
+/* Páginas (listas, conta, configurações) */
+.page{position:absolute;inset:0;overflow-y:auto;padding:28px}
+.page-in{max-width:900px;margin:0 auto}
+.page-head{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:20px;flex-wrap:wrap}
+.page-head h2{font-size:24px}
+.lcard{background:var(--panel);border:1px solid var(--line);border-radius:16px;padding:18px;margin-bottom:12px;display:flex;gap:16px;align-items:center;flex-wrap:wrap}
+.lcard.active{border-color:rgba(255,122,0,.6);box-shadow:0 0 0 1px rgba(255,122,0,.3)}
+.lcard .lic{width:46px;height:46px;border-radius:12px;background:rgba(255,122,0,.15);color:#ff9aa2;display:grid;place-items:center;flex-shrink:0}
+.lcard .linfo{flex:1;min-width:200px}
+.lcard .lname{font-weight:700;font-size:16px;display:flex;align-items:center;gap:8px}
+.badge{font-size:11px;font-weight:700;background:var(--accent);color:#fff;padding:2px 8px;border-radius:999px}
+.lcard .lsub{color:var(--muted);font-size:13px;margin-top:2px}
+.lactions{display:flex;gap:6px;flex-wrap:wrap}
+.set-group{background:var(--panel);border:1px solid var(--line);border-radius:16px;margin-bottom:18px;overflow:hidden}
+.set-group h3{font-size:12px;text-transform:uppercase;letter-spacing:1px;color:var(--muted);padding:14px 18px 4px}
+.set-row{display:flex;align-items:center;gap:16px;padding:14px 18px;border-top:1px solid rgba(34,40,55,.6)}
+.set-row:first-of-type{border-top:0}
+.set-row .st{flex:1;min-width:0}
+.set-row .st b{display:block;font-weight:600}
+.set-row .st span{font-size:12.5px;color:var(--muted)}
+.select{background:var(--panel2);border:1px solid var(--line);border-radius:10px;padding:8px 12px;outline:none;min-width:190px}
+.switch{position:relative;width:46px;height:26px;flex-shrink:0}
+.switch input{opacity:0;width:0;height:0}
+.switch i{position:absolute;inset:0;background:#2a3142;border-radius:999px;transition:.2s;cursor:pointer}
+.switch i:before{content:"";position:absolute;width:20px;height:20px;left:3px;top:3px;background:#fff;border-radius:50%;transition:.2s}
+.switch input:checked+i{background:var(--accent)}
+.switch input:checked+i:before{transform:translateX(20px)}
+.acc-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(200px,1fr));gap:12px}
+.acc-item{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:16px}
+.acc-item span{font-size:12px;color:var(--muted);text-transform:uppercase;letter-spacing:.8px}
+.acc-item b{display:block;font-size:19px;margin-top:4px;word-break:break-word}
+.acc-item b.ok{color:var(--ok)}
+.acc-item b.bad{color:var(--danger)}
+
+/* ---------- Player ---------- */
+.player{position:relative;width:100%;aspect-ratio:16/9;background:#000;border-radius:14px;overflow:hidden;box-shadow:0 20px 60px rgba(0,0,0,.5);user-select:none}
+.player.in-vod{aspect-ratio:auto;height:100%;border-radius:0;box-shadow:none}
+.player:fullscreen{border-radius:0;aspect-ratio:auto}
+#video{width:100%;height:100%;display:block;background:#000;object-fit:contain}
+.overlay{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;padding:20px}
+#idleOv{background:radial-gradient(600px 300px at 50% 40%,rgba(255,122,0,.16),transparent),#05060a;color:var(--muted);gap:10px}
+#idleOv .ic{width:64px;height:64px;border-radius:20px;display:grid;place-items:center;background:rgba(255,122,0,.15);color:#ff9aa2}
+#idleOv strong{color:var(--text);font-size:17px}
+#loadOv{background:rgba(0,0,0,.35);pointer-events:none;gap:14px;color:#dfe3ec}
+.spinner{width:54px;height:54px;border-radius:50%;border:4px solid rgba(255,255,255,.15);border-top-color:var(--accent2);animation:spin .9s linear infinite}
+@keyframes spin{to{transform:rotate(360deg)}}
+#errOv{background:rgba(5,6,10,.92);gap:10px;z-index:3}
+#errOv .ic{width:56px;height:56px;border-radius:50%;display:grid;place-items:center;background:rgba(248,113,113,.15);color:var(--danger);margin-bottom:4px}
+#errTitle{font-size:18px;font-weight:700}
+#errMsg{color:#b9c0cf;max-width:480px;font-size:13.5px}
+.err-actions{display:flex;gap:8px;flex-wrap:wrap;justify-content:center;margin-top:10px}
+.err-actions .btn{padding:9px 14px;font-size:13px}
+#tapOv{background:rgba(0,0,0,.45);cursor:pointer;z-index:2}
+.bigplay{width:76px;height:76px;border-radius:50%;display:grid;place-items:center;background:rgba(255,122,0,.92);color:#fff;box-shadow:0 10px 40px rgba(255,122,0,.5)}
+.controls{position:absolute;left:0;right:0;bottom:0;padding:30px 12px 10px;background:linear-gradient(transparent,rgba(0,0,0,.88));transition:opacity .25s;z-index:4}
+.player.idle .controls,.player.has-error .controls{opacity:0;pointer-events:none}
+.player.idle{cursor:none}
+.seekrow{display:flex;align-items:center;gap:10px;padding:0 6px 4px;font-size:12px;color:#e5e7eb;font-variant-numeric:tabular-nums}
+#seek{flex:1;accent-color:var(--accent);cursor:pointer;height:4px}
+.ctrlrow{display:flex;align-items:center;gap:4px}
+.controls .icon-btn{width:38px;height:38px;color:#fff}
+.controls .icon-btn:hover{background:rgba(255,255,255,.12)}
+.vol{display:flex;align-items:center}
+#volume{width:90px;accent-color:#fff;cursor:pointer}
+.live{display:inline-flex;align-items:center;gap:6px;font-size:11px;font-weight:800;letter-spacing:1px;color:#fff;background:rgba(239,68,68,.92);padding:3px 8px;border-radius:6px;margin-left:6px}
+.live:before{content:"";width:6px;height:6px;border-radius:50%;background:#fff;animation:blink 1.4s infinite}
+@keyframes blink{50%{opacity:.3}}
+#ctrlName{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:#e5e7eb;font-weight:600;margin-left:6px}
+.player.is-live .vod-only{display:none!important}
+.player:not(.is-live) .live-only{display:none!important}
+#nextEpBtn{display:none}
+.player.has-next #nextEpBtn{display:grid}
+
+/* Tela do filme/episódio */
+#vod{position:fixed;inset:0;background:#000;z-index:30;display:flex;flex-direction:column}
+#vodSlot{flex:1;min-height:0;position:relative}
+.vod-top{position:absolute;top:0;left:0;right:0;display:flex;align-items:center;gap:12px;padding:14px 16px 40px;background:linear-gradient(rgba(0,0,0,.85),transparent);z-index:5;transition:opacity .25s}
+#vod.idle .vod-top{opacity:0;pointer-events:none}
+.vod-top .icon-btn{color:#fff;background:rgba(255,255,255,.08)}
+#vodTitle{font-weight:700;font-size:17px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#vodSub{font-size:12.5px;color:#c9cfdc}
+
+/* Guia de programação */
+.row .grp.prog{color:#d5dae6}
+.row .grp.prog b{color:var(--accent2);font-weight:700;margin-right:4px}
+.row .ebar{height:3px;background:rgba(255,255,255,.08);border-radius:2px;margin-top:4px;overflow:hidden}
+.row .ebar i{display:block;height:100%;background:var(--accent)}
+.now-epg{margin-top:6px;font-size:13px;color:#d5dae6;display:flex;flex-direction:column;gap:3px;min-width:0}
+.now-epg .l{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.now-epg b{color:var(--accent2);margin-right:6px}
+.now-epg .t{color:var(--muted);margin-right:6px}
+.now-epg .ebar{height:4px;background:rgba(255,255,255,.08);border-radius:2px;overflow:hidden;max-width:420px}
+.now-epg .ebar i{display:block;height:100%;background:var(--accent)}
+.now-epg .d{color:var(--muted);font-size:12px;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.guide-btn{margin-left:auto;margin-right:8px;background:var(--panel2);border:1px solid var(--line);color:#fff;border-radius:999px;padding:4px 12px;font-size:12.5px;font-weight:700;cursor:pointer}
+.guide-btn:hover,.guide-btn:focus{border-color:var(--accent);outline:none}
+.modal.guide{max-width:min(1500px,96vw);width:96vw;height:88vh;max-height:88vh;display:flex;flex-direction:column;padding:18px}
+.g-head{display:flex;align-items:center;gap:12px;margin-bottom:10px}
+.g-head h3{margin:0}
+.g-head .sub{color:var(--muted);font-size:13px}
+.g-head .btn{margin-left:auto}
+.g-wrap{flex:1;overflow:auto;border:1px solid var(--line);border-radius:12px;position:relative}
+.g-grid{position:relative}
+.g-times{position:sticky;top:0;z-index:3;display:flex;height:30px;background:var(--panel2);border-bottom:1px solid var(--line)}
+.g-times .corner{position:sticky;left:0;z-index:4;width:210px;flex-shrink:0;background:var(--panel2);border-right:1px solid var(--line)}
+.g-times span{flex-shrink:0;font-size:12px;color:var(--muted);padding:7px 8px;border-left:1px solid var(--line)}
+.g-row{display:flex;height:58px;border-bottom:1px solid rgba(34,40,55,.7)}
+.g-ch{position:sticky;left:0;z-index:2;width:210px;flex-shrink:0;display:flex;align-items:center;gap:10px;padding:0 10px;background:var(--panel);border-right:1px solid var(--line);cursor:pointer}
+.g-ch .logo{width:44px;height:36px;flex-shrink:0}
+.g-ch .n{font-size:13px;font-weight:700;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.g-ch:hover .n,.g-ch:focus .n{color:var(--accent2)}
+.g-line{position:relative;flex-shrink:0}
+.g-p{position:absolute;top:4px;bottom:4px;background:var(--panel2);border:1px solid var(--line);border-radius:8px;padding:6px 9px;overflow:hidden;cursor:pointer;font-size:12.5px}
+.g-p .tt{font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.g-p .hh{color:var(--muted);font-size:11.5px;white-space:nowrap}
+.g-p.on{background:rgba(255,122,0,.16);border-color:rgba(255,122,0,.55)}
+.g-p:hover,.g-p:focus{border-color:var(--accent);outline:none;z-index:1}
+.g-empty{color:var(--muted);font-size:12.5px;padding:18px 12px}
+.g-nowline{position:absolute;top:0;bottom:0;width:2px;background:var(--accent);z-index:1;pointer-events:none}
+
+/* Android (TV e celular) */
+.nat-hole{background:transparent!important;background-image:none!important}
+html.is-native #video{background:transparent!important;opacity:0!important}
+html.is-native .tips{display:none}
+html.nat-solo body *{visibility:hidden}
+html.nat-solo .nat-solo-root,html.nat-solo .nat-solo-root *,html.nat-solo #modal,html.nat-solo #modal *,html.nat-solo #toast,html.nat-solo #updPill,html.nat-solo #updPill *{visibility:visible}
+.pfs{position:fixed!important;inset:0!important;z-index:60!important;width:auto!important;height:auto!important;max-width:none!important;max-height:none!important;aspect-ratio:auto!important;border-radius:0!important;box-shadow:none!important;margin:0!important}
+html.is-tv *:focus{outline:3px solid var(--accent)!important;outline-offset:2px}
+html.is-tv .row:focus,html.is-tv .card:focus{outline-offset:-3px}
+html.is-tv .star{display:none}
+
+/* Modal + toast */
+.modal-bg{position:fixed;inset:0;background:rgba(0,0,0,.65);backdrop-filter:blur(4px);display:grid;place-items:center;z-index:50;padding:20px}
+.modal{width:100%;max-width:420px;background:var(--panel);border:1px solid var(--line);border-radius:18px;padding:24px;max-height:90vh;overflow:auto}
+.modal h3{font-size:18px;margin-bottom:6px}
+.modal p{color:var(--muted);font-size:13.5px;margin-bottom:16px}
+.modal .mbtns{display:flex;flex-direction:column;gap:8px;margin-top:6px}
+.modal.wide{max-width:720px}
+.movie-box{display:flex;gap:22px}
+.movie-box .poster{width:200px;flex-shrink:0}
+.movie-box h2{font-size:22px;line-height:1.2;margin-bottom:6px}
+.movie-box .mbtns{margin-top:18px}
+#toast{position:fixed;left:50%;bottom:24px;transform:translateX(-50%) translateY(20px);background:#1d2231;border:1px solid var(--line);padding:11px 18px;border-radius:12px;opacity:0;transition:.25s;z-index:60;pointer-events:none;max-width:90vw;text-align:center;box-shadow:0 10px 30px rgba(0,0,0,.4)}
+#toast.show{opacity:1;transform:translateX(-50%) translateY(0)}
+#backdrop{display:none}
+
+/* Identificação do aparelho */
+.devbox{font-size:15px;line-height:1.5;color:#f1f3f7;text-shadow:0 2px 8px #000;font-weight:600}
+.devbox span{color:#c9cfdc;font-weight:500}
+.dev-card{display:flex;gap:28px;flex-wrap:wrap;align-items:center;background:linear-gradient(135deg,rgba(255,122,0,.18),rgba(16,19,26,.9));border:1px solid rgba(255,122,0,.4);border-radius:16px;padding:18px 20px;margin-bottom:16px}
+.dev-card .dv span{display:block;font-size:12px;color:var(--muted);text-transform:uppercase;letter-spacing:1px}
+.dev-card .dv b{font-size:24px;font-family:ui-monospace,Consolas,monospace;letter-spacing:1px}
+.dev-setup{margin-top:18px;padding:12px 14px;border-radius:12px;background:var(--panel2);border:1px solid var(--line);font-size:13px;color:#c9cfdc;font-family:ui-monospace,Consolas,monospace}
+
+/* Teste grátis + ativação */
+.trial-pill{display:inline-flex;align-items:center;gap:10px;background:rgba(10,12,17,.75);border:1px solid rgba(251,191,36,.5);color:#fde68a;padding:7px 8px 7px 14px;border-radius:999px;font-size:13.5px;font-weight:600;backdrop-filter:blur(6px)}
+.trial-pill button{background:var(--accent);color:#fff;border-radius:999px;padding:5px 12px;font-weight:700;font-size:12.5px}
+.trial-pill.active{border-color:rgba(52,211,153,.5);color:#a7f3d0}
+#activate{position:fixed;inset:0;z-index:55;display:flex;align-items:center;justify-content:center;padding:28px;overflow:auto;
+  background:radial-gradient(900px 600px at 10% 0%,rgba(255,122,0,.35),transparent 60%),radial-gradient(800px 600px at 100% 100%,rgba(255,138,60,.18),transparent 60%),#0b0d14}
+#activate:before{content:"";position:absolute;inset:0;background-image:radial-gradient(rgba(255,255,255,.35) 1px,transparent 1px);background-size:46px 46px;opacity:.15;pointer-events:none}
+.act-wrap{position:relative;width:100%;max-width:1100px;display:grid;grid-template-columns:1fr 360px;gap:40px;align-items:center}
+.act-brand{display:flex;align-items:center;gap:12px;margin-bottom:18px}
+.act-brand .brand-logo{width:52px;height:52px;border-radius:15px}
+.act-brand b{font-size:28px;font-weight:900;letter-spacing:1px}
+.act-brand small{display:block;font-size:11px;letter-spacing:5px;color:#c9cfdc;font-weight:600}
+.act-title{font-size:26px;font-weight:800;color:#fde68a;margin-bottom:22px;line-height:1.25}
+.act-h{font-size:30px;font-weight:800;margin-bottom:16px}
+.act-steps{display:flex;flex-direction:column;gap:16px;margin-bottom:24px}
+.act-step{display:flex;gap:14px;align-items:flex-start;font-size:17px;font-weight:600;line-height:1.35}
+.act-step .n{width:36px;height:36px;border-radius:50%;border:2.5px solid #fff;display:grid;place-items:center;font-weight:800;flex-shrink:0}
+.act-step .hl{color:#5eead4}
+.act-mac{font-family:ui-monospace,Consolas,monospace;font-size:30px;font-weight:800;letter-spacing:1px;margin:6px 0 2px}
+.act-key{font-family:ui-monospace,Consolas,monospace;color:#c9cfdc;font-size:16px;margin-bottom:24px}
+.act-btns{display:flex;gap:12px;flex-wrap:wrap}
+.act-btns .btn{padding:13px 26px;border-radius:999px;font-size:16px}
+.btn-light{background:#f3f4f6;color:#111}
+.btn-light:hover{background:#fff}
+.qr-card{background:#fff;color:#111;border-radius:22px;padding:22px;text-align:center;box-shadow:0 30px 80px rgba(0,0,0,.5)}
+.qr-card .pix{display:flex;align-items:center;justify-content:center;gap:8px;font-weight:800;color:#0f766e;font-size:15px;margin-bottom:10px}
+.qr-box{width:100%;aspect-ratio:1;display:grid;place-items:center}
+.qr-box svg,.qr-box img{width:100%;height:100%}
+.qr-price{font-size:30px;font-weight:900;margin-top:10px}
+.qr-price small{font-size:14px;font-weight:600;color:#555}
+.qr-sub{font-size:13px;color:#555;margin:4px 0 14px}
+.qr-card .btn{width:100%;background:#0f766e;color:#fff;border-radius:12px}
+.qr-card .btn:hover{background:#115e59}
+.sim-badge{position:absolute;top:-34px;right:0;background:#fbbf24;color:#111;font-weight:800;font-size:12px;padding:5px 10px;border-radius:8px;letter-spacing:.5px}
+@media (max-width:900px){.act-wrap{grid-template-columns:1fr}.qr-card{max-width:340px;margin:0 auto}.act-title{font-size:20px}.act-mac{font-size:22px}}
+
+/* Atualização */
+#updPill{position:fixed;right:18px;bottom:18px;z-index:58;background:#151a26;border:1px solid var(--line);border-radius:14px;padding:12px 14px;display:flex;align-items:center;gap:12px;box-shadow:0 10px 30px rgba(0,0,0,.45);max-width:360px}
+#updPill .bar{height:4px;background:var(--line);border-radius:4px;overflow:hidden;margin-top:6px}
+#updPill .bar i{display:block;height:100%;background:var(--accent);width:0}
+
+/* ---------- Responsivo ---------- */
+@media (max-width:1200px){#v-live{grid-template-columns:210px 300px 1fr}.with-side{grid-template-columns:210px 1fr}}
+@media (max-width:900px){
+  #app{grid-template-rows:56px 1fr}
+  #topbar{padding:0 8px;gap:6px}
+  #menuBtn.can{display:grid}
+  .clock{display:none}
+  #viewTitle{max-width:28vw;font-size:15px}
+  .with-side,#v-live{display:flex;flex-direction:column}
+  #livePlayerCol{order:1;padding:0;overflow:visible;flex-shrink:0;gap:0}
+  #v-live .player{border-radius:0;box-shadow:none}
+  .now{border-radius:0;border-left:0;border-right:0;padding:10px 12px}
+  .tips{display:none}
+  #chanCol{order:2;flex:1;border-right:0}
+  .side{position:fixed;top:0;left:0;bottom:0;width:min(300px,84vw);z-index:45;transform:translateX(-100%);transition:transform .25s;box-shadow:20px 0 60px rgba(0,0,0,.5)}
+  .side.open{transform:none}
+  #backdrop.show{display:block;position:fixed;inset:0;background:rgba(0,0,0,.55);z-index:44}
+  .with-side .col{flex:1}
+  .tiles{grid-template-columns:1fr 1fr;grid-template-rows:auto;height:auto}
+  .tile{min-height:120px}
+  .tile.big{grid-column:1/3;grid-row:auto;min-height:170px}
+  .tile.big svg{width:80px;height:80px}
+  .side-btns{grid-column:1/3;grid-row:auto}
+  .home-bg{grid-template-columns:repeat(5,1fr)}
+  .hero-in{flex-direction:column;align-items:flex-start;padding:20px}
+  .hero-poster{width:140px}
+  .seasons,.eps{padding-left:16px;padding-right:16px}
+  .movie-box{flex-direction:column}
+  .movie-box .poster{width:150px}
+  .page{padding:18px}
+  .url-row{flex-direction:column}
+}
+/* Celular deitado (tela baixa): canais ao lado do player, início compacto */
+@media (orientation:landscape) and (max-height:560px){
+  #app{grid-template-rows:46px 1fr}
+  #topbar{padding:0 8px;gap:6px}
+  #menuBtn.can{display:grid}
+  .clock{display:none}
+  #viewTitle{max-width:26vw;font-size:15px}
+  .side{position:fixed;top:0;left:0;bottom:0;width:min(300px,70vw);z-index:45;transform:translateX(-100%);transition:transform .25s;box-shadow:20px 0 60px rgba(0,0,0,.5)}
+  .side.open{transform:none}
+  #backdrop.show{display:block;position:fixed;inset:0;background:rgba(0,0,0,.55);z-index:44}
+  .with-side{display:flex;flex-direction:column}
+  .with-side .col{flex:1}
+  #v-live{display:grid;grid-template-columns:minmax(230px,40%) 1fr;flex-direction:initial}
+  #chanCol{order:1;border-right:1px solid var(--line)}
+  #livePlayerCol{order:2;padding:8px;overflow:auto;gap:8px}
+  #v-live .player{width:auto;max-width:100%;max-height:calc(100vh - 46px - 84px);margin:0 auto;border-radius:10px;box-shadow:none}
+  .now{padding:8px 10px;gap:10px;border-radius:10px;border:1px solid var(--line)}
+  .now .logo{width:44px;height:36px}
+  .tips{display:none}
+  .home-in{padding:10px 18px 10px}
+  .home-logo{height:clamp(48px,17vh,90px)}
+  .home-brand{margin:4px 0 8px}
+  .home-bg{grid-template-columns:repeat(9,1fr)}
+  .tiles{grid-template-columns:1.25fr 1fr 1fr 1.05fr;grid-template-rows:1fr 1fr;height:calc(100vh - 150px);min-height:180px;gap:10px}
+  .tile{min-height:0;gap:6px;font-size:14px}
+  .tile svg{width:30px;height:30px}
+  .tile.big{grid-column:auto;grid-row:1/3;min-height:0;font-size:18px}
+  .tile.big svg{width:64px;height:64px}
+  .side-btns{grid-column:4;grid-row:1/3;gap:8px}
+  .side-btns .wide-btn{padding:8px 12px;min-height:0;font-size:14px}
+  .home-ver{font-size:12px;bottom:6px}
+  .page{padding:14px}
+}
+@media (max-width:600px){.home-top{flex-wrap:wrap;row-gap:8px}.home-top>div:first-child{flex:1;min-width:0}#trialBox{order:3;width:100%;display:flex;justify-content:center}.devbox{font-size:12.5px}.home-meta{font-size:12px}}
+@media (max-width:600px){#errOv .ic{display:none}#errTitle{font-size:15px}#errMsg{font-size:12px}.err-actions .btn{padding:7px 10px;font-size:12px}#volume{display:none}.home-meta{font-size:12px}}
+</style>
+</head>
+<body>
+
+<!-- ================= ADICIONAR LISTA ================= -->
+<section id="setup" class="hidden">
+  <div class="setup-card">
+    <div class="brand"><img src="logo.png" alt="REAL IPTV" style="height:62px;filter:drop-shadow(0 8px 24px rgba(0,0,0,.5))"></div>
+    <h1>Adicionar lista IPTV</h1>
+    <p class="sub">Entre com o usuário e a senha (Xtream Codes) ou cole o link da sua lista. Canais, filmes e séries são separados automaticamente.</p>
+    <div class="stabs" role="tablist">
+      <button type="button" class="stab active" data-tab="xt"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="4" width="18" height="7" rx="2"/><rect x="3" y="13" width="18" height="7" rx="2"/></svg>Xtream Codes</button>
+      <button type="button" class="stab" data-tab="m3u"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M10 13a5 5 0 0 0 7.5.5l3-3a5 5 0 0 0-7-7l-1.7 1.7"/><path d="M14 11a5 5 0 0 0-7.5-.5l-3 3a5 5 0 0 0 7 7l1.7-1.7"/></svg>Link M3U / M3U8</button>
+      <button type="button" class="stab" data-tab="saved" id="stabSaved"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M8 6h13M8 12h13M8 18h13M3 6h.01M3 12h.01M3 18h.01"/></svg>Listas salvas <span id="savedCount"></span></button>
+    </div>
+
+    <form class="spanel" id="xtForm" data-panel="xt" autocomplete="off" novalidate>
+      <div class="sgrid">
+        <div><label class="lbl" for="xtName">Nome do perfil</label><input class="input" id="xtName" placeholder="Minha TV" autocomplete="off"></div>
+        <div><label class="lbl" for="xtServer">Servidor / DNS (URL)</label><input class="input" id="xtServer" type="url" placeholder="http://servidor.com:8080" autocomplete="off" spellcheck="false" autocapitalize="off"></div>
+      </div>
+      <label class="lbl qk-lbl">Atalhos rápidos (toque para adicionar ao servidor)</label>
+      <div class="qk" data-for="xtServer"><button type="button" data-k="http://">http://</button><button type="button" data-k="https://">https://</button><button type="button" data-k="www.">www.</button><button type="button" data-k=".com">.com</button><button type="button" data-k=".net">.net</button><button type="button" data-k=".online">.online</button><button type="button" data-k=".site">.site</button><button type="button" data-k=".tv">.tv</button><button type="button" data-k=".br">.br</button><button type="button" data-k=":8080">:8080</button><button type="button" data-k=":80">:80</button><button type="button" data-k="/">/</button><button type="button" class="qk-del" data-k="__del" title="Apagar o último caractere">⌫</button><button type="button" class="qk-del" data-k="__clear">Limpar</button></div>
+      <div class="sgrid">
+        <div><label class="lbl" for="xtUser">Usuário</label><input class="input" id="xtUser" placeholder="Usuário Xtream" autocomplete="off" spellcheck="false" autocapitalize="off"></div>
+        <div><label class="lbl" for="xtPass">Senha</label><div class="pass-row"><input class="input" id="xtPass" type="password" placeholder="Senha" autocomplete="off" spellcheck="false" autocapitalize="off"><button type="button" class="icon-btn eye" id="xtEye" title="Mostrar senha"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M1 12s4-7 11-7 11 7 11 7-4 7-11 7S1 12 1 12z"/><circle cx="12" cy="12" r="3"/></svg></button></div></div>
+      </div>
+      <button class="btn btn-primary btn-wide" id="xtBtn" type="submit">Entrar e conectar</button>
+    </form>
+
+    <form class="spanel hidden" id="urlForm" data-panel="m3u" autocomplete="off" novalidate>
+      <label class="lbl" for="listName">Nome da lista</label>
+      <input class="input" id="listName" placeholder="Lista M3U" autocomplete="off">
+      <label class="lbl" for="urlInput" style="margin-top:14px">Link completo M3U / M3U8</label>
+      <input class="input" id="urlInput" type="url" placeholder="http://servidor.com/get.php?username=...&password=..." autocomplete="off" spellcheck="false" autocapitalize="off">
+      <div class="qk" data-for="urlInput"><button type="button" data-k="http://">http://</button><button type="button" data-k="https://">https://</button><button type="button" data-k="www.">www.</button><button type="button" data-k=".com">.com</button><button type="button" data-k=".net">.net</button><button type="button" data-k=".online">.online</button><button type="button" data-k=".site">.site</button><button type="button" data-k=".tv">.tv</button><button type="button" data-k=".br">.br</button><button type="button" data-k=":8080">:8080</button><button type="button" data-k=":80">:80</button><button type="button" data-k="/">/</button><button type="button" data-k="/get.php?username=">/get.php?username=</button><button type="button" data-k="&password=">&amp;password=</button><button type="button" data-k="&type=m3u_plus">&amp;type=m3u_plus</button><button type="button" class="qk-del" data-k="__del" title="Apagar o último caractere">⌫</button><button type="button" class="qk-del" data-k="__clear">Limpar</button></div>
+      <button class="btn btn-primary btn-wide" id="urlBtn" type="submit">Carregar lista</button>
+      <label class="drop drop-sm" id="drop">
+        <input type="file" id="fileInput" accept=".m3u,.m3u8,audio/x-mpegurl,application/x-mpegurl,text/plain" hidden>
+        <strong>Ou escolha um arquivo .m3u</strong><span>clique aqui ou arraste e solte a lista</span>
+      </label>
+    </form>
+    <div class="status" id="status"></div>
+    <div class="dev-setup hidden" id="setupDev"></div>
+    <div class="setup-foot">
+      <span>Suas listas ficam salvas só neste aparelho.</span>
+      <button class="btn btn-ghost hidden" id="setupBack" type="button">Voltar</button>
+    </div>
+  </div>
+</section>
+
+<!-- ================= APP ================= -->
+<section id="app" class="hidden">
+  <header id="topbar">
+    <button class="icon-btn" id="backBtn" title="Voltar (Esc)"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 18l-6-6 6-6"/></svg></button>
+    <button class="icon-btn" id="menuBtn" title="Categorias"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M3 6h18M3 12h18M3 18h18"/></svg></button>
+    <div id="viewTitle"></div>
+    <div class="search" id="searchBox">
+      <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg>
+      <input id="search" type="search" placeholder="Buscar..." autocomplete="off" spellcheck="false">
+      <button id="clearSearch" class="hidden" title="Limpar busca"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M18 6L6 18M6 6l12 12"/></svg></button>
+    </div>
+    <span class="clock" id="clock"></span>
+    <button class="icon-btn" id="homeBtn" title="Início"><svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 11l9-8 9 8"/><path d="M5 10v10h5v-6h4v6h5V10"/></svg></button>
+  </header>
+
+  <main id="views">
+    <!-- INÍCIO -->
+    <div class="view" id="v-home">
+      <div class="home-bg" id="homeBg"></div>
+      <div class="home-shade"></div>
+      <div class="home-in">
+        <div class="home-top">
+          <div><div class="devbox" id="homeDev"></div><span class="clock" id="homeClock" style="font-size:14px;color:#c9cfdc;text-shadow:0 2px 8px #000"></span></div>
+          <div id="trialBox"></div>
+          <div class="home-meta" id="homeMeta"></div>
+        </div>
+        <div class="home-brand"><img src="logo.png" alt="REAL IPTV" class="home-logo"></div>
+        <div class="tiles">
+          <button class="tile big" data-go="live">
+            <svg viewBox="0 0 64 64" fill="none" stroke="currentColor" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"><path d="M22 6l10 9 10-9"/><rect x="5" y="15" width="54" height="40" rx="7"/><rect x="12" y="22" width="40" height="26" rx="3"/><path d="M28 29l8 6-8 6z" fill="currentColor"/></svg>
+            <span>TV ao Vivo</span><span class="count" id="cntLive"></span>
+          </button>
+          <button class="tile" data-go="movies">
+            <svg viewBox="0 0 64 64" fill="none" stroke="currentColor" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"><circle cx="32" cy="32" r="24"/><path d="M27 22l15 10-15 10z"/></svg>
+            <span>Filmes</span><span class="count" id="cntMovies"></span>
+          </button>
+          <button class="tile" data-go="series">
+            <svg viewBox="0 0 64 64" fill="none" stroke="currentColor" stroke-width="3.2" stroke-linejoin="round"><rect x="8" y="26" width="48" height="30" rx="3"/><path d="M8 26l46-10-2-8-46 10z"/><path d="M18 16l6 8M30 13l6 8M42 11l6 8" stroke-linecap="round"/><path d="M8 34h48"/></svg>
+            <span>Séries</span><span class="count" id="cntSeries"></span>
+          </button>
+          <button class="tile" data-go="account">
+            <svg viewBox="0 0 64 64" fill="none" stroke="currentColor" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"><circle cx="32" cy="22" r="11"/><path d="M12 56c2-11 10-17 20-17s18 6 20 17"/></svg>
+            <span>Conta</span>
+          </button>
+          <button class="tile" data-go="lists">
+            <svg viewBox="0 0 64 64" fill="none" stroke="currentColor" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 18h30M12 30h30M12 42h18"/><path d="M44 38l8 8-8 8M52 46H36"/></svg>
+            <span>Trocar lista</span>
+          </button>
+          <div class="side-btns">
+            <button class="wide-btn" id="reloadBtn"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M21 12a9 9 0 1 1-3-6.7L21 8"/><path d="M21 3v5h-5"/></svg>Recarregar</button>
+            <button class="wide-btn" data-go="settings"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg>Configurações</button>
+            <button class="wide-btn" id="exitBtn"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><path d="M16 17l5-5-5-5M21 12H9"/></svg>Sair</button>
+          </div>
+        </div>
+        <div class="continue hidden" id="continueBox"><h3>Continuar assistindo</h3><div class="crow" id="continueRow"></div></div>
+      </div>
+      <div class="home-ver">v1.9.8</div>
+    </div>
+
+    <!-- TV AO VIVO -->
+    <div class="view with-side hidden" id="v-live">
+      <aside class="side" id="liveSide"><div class="side-head"><input type="search" class="catFilter" data-for="live" placeholder="Filtrar categorias..."></div><div class="cat-list" id="liveCats"></div></aside>
+      <section class="col" id="chanCol">
+        <div class="col-head"><span class="col-title" id="liveTitle">Todos</span><button class="guide-btn hidden" id="guideBtn" title="Guia de programação">Guia</button><span class="col-count" id="liveCount"></span></div>
+        <div id="list"><div id="listSpacer"></div><div id="listItems"></div></div>
+      </section>
+      <section id="livePlayerCol">
+        <div id="liveSlot"></div>
+        <div class="now hidden" id="now">
+          <div class="logo" id="nowLogo"></div>
+          <div class="meta"><div class="name" id="nowName"></div><div class="grp" id="nowGroup"></div><div class="now-epg hidden" id="nowEpg"></div></div>
+          <div class="now-actions">
+            <button class="icon-btn" id="prevBtn" title="Canal anterior (↑)"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M15 18l-6-6 6-6"/></svg></button>
+            <button class="icon-btn" id="nextBtn" title="Próximo canal (↓)"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M9 18l6-6-6-6"/></svg></button>
+            <button class="icon-btn" id="nowStar" title="Favoritar"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><path d="M12 2.5l2.9 6 6.6.8-4.9 4.5 1.3 6.5L12 17l-5.9 3.3 1.3-6.5L2.5 9.3l6.6-.8z"/></svg></button>
+          </div>
+        </div>
+        <div class="tips"><span><kbd>Espaço</kbd> play/pause</span><span><kbd>F</kbd> tela cheia</span><span><kbd>M</kbd> mudo</span><span><kbd>↑</kbd><kbd>↓</kbd> trocar canal</span><span><kbd>/</kbd> buscar</span><span><kbd>Esc</kbd> voltar</span></div>
+      </section>
+    </div>
+
+    <!-- FILMES -->
+    <div class="view with-side hidden" id="v-movies">
+      <aside class="side" id="movSide"><div class="side-head"><input type="search" class="catFilter" data-for="movies" placeholder="Filtrar categorias..."></div><div class="cat-list" id="movCats"></div></aside>
+      <section class="col">
+        <div class="col-head"><span class="col-title" id="movTitle">Todos</span><span class="col-count" id="movCount"></span></div>
+        <div class="grid-scroller" id="movScroll"><div class="grid-inner" id="movGrid"></div></div>
+      </section>
+    </div>
+
+    <!-- SÉRIES -->
+    <div class="view with-side hidden" id="v-series">
+      <aside class="side" id="serSide"><div class="side-head"><input type="search" class="catFilter" data-for="series" placeholder="Filtrar categorias..."></div><div class="cat-list" id="serCats"></div></aside>
+      <section class="col">
+        <div class="col-head"><span class="col-title" id="serTitle">Todas</span><span class="col-count" id="serCount"></span></div>
+        <div class="grid-scroller" id="serScroll"><div class="grid-inner" id="serGrid"></div></div>
+      </section>
+    </div>
+
+    <!-- PÁGINA DA SÉRIE -->
+    <div class="view hidden" id="v-serie"></div>
+    <!-- LISTAS -->
+    <div class="view hidden" id="v-lists"><div class="page"><div class="page-in" id="listsPage"></div></div></div>
+    <!-- CONTA -->
+    <div class="view hidden" id="v-account"><div class="page"><div class="page-in" id="accountPage"></div></div></div>
+    <!-- CONFIGURAÇÕES -->
+    <div class="view hidden" id="v-settings"><div class="page"><div class="page-in" id="settingsPage"></div></div></div>
+  </main>
+</section>
+
+<!-- Tela de filme / episódio -->
+<div id="vod" class="hidden">
+  <div class="vod-top">
+    <button class="icon-btn" id="vodBack" title="Voltar (Esc)"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 18l-6-6 6-6"/></svg></button>
+    <div style="min-width:0"><div id="vodTitle"></div><div id="vodSub"></div></div>
+  </div>
+  <div id="vodSlot"></div>
+</div>
+
+<!-- Player (é movido entre TV ao vivo e a tela de filme) -->
+<div class="player is-live" id="player">
+  <video id="video" playsinline preload="none"></video>
+  <div class="overlay" id="idleOv">
+    <div class="ic"><svg width="30" height="30" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="7" width="20" height="14" rx="2"/><path d="M17 2l-5 5-5-5"/></svg></div>
+    <strong>Escolha um canal para assistir</strong><span>Selecione na lista ao lado</span>
+  </div>
+  <div class="overlay hidden" id="loadOv"><div class="spinner"></div><span id="loadTxt">Carregando...</span></div>
+  <div class="overlay hidden" id="tapOv"><div class="bigplay"><svg width="34" height="34" viewBox="0 0 24 24" fill="#fff"><path d="M8 5v14l11-7z"/></svg></div></div>
+  <div class="overlay hidden" id="errOv">
+    <div class="ic"><svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><circle cx="12" cy="12" r="9"/><path d="M12 7v6M12 16.5v.5"/></svg></div>
+    <div id="errTitle">Indisponível</div><div id="errMsg"></div>
+    <div class="err-actions">
+      <button class="btn btn-primary" id="retryBtn">Tentar novamente</button>
+      <button class="btn btn-ghost" id="errNextBtn">Próximo canal</button>
+      <button class="btn btn-ghost" id="copyBtn">Copiar link</button>
+      <button class="btn btn-ghost" id="diagBtn">Gerar diagnóstico</button>
+    </div>
+  </div>
+  <div class="controls">
+    <div class="seekrow vod-only"><span id="tCur">0:00</span><input type="range" id="seek" min="0" max="1000" value="0" step="1"><span id="tDur">0:00</span></div>
+    <div class="ctrlrow">
+      <button class="icon-btn" id="playBtn" title="Play/Pause (Espaço)"></button>
+      <button class="icon-btn vod-only" id="rewBtn" title="Voltar 10s (←)"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M3 12a9 9 0 1 0 3-6.7L3 8"/><path d="M3 3v5h5"/><text x="12" y="15.5" font-size="7.5" font-weight="700" text-anchor="middle" fill="currentColor" stroke="none">10</text></svg></button>
+      <button class="icon-btn vod-only" id="fwdBtn" title="Avançar 10s (→)"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M21 12a9 9 0 1 1-3-6.7L21 8"/><path d="M21 3v5h-5"/><text x="12" y="15.5" font-size="7.5" font-weight="700" text-anchor="middle" fill="currentColor" stroke="none">10</text></svg></button>
+      <div class="vol"><button class="icon-btn" id="muteBtn" title="Mudo (M)"></button><input type="range" id="volume" min="0" max="1" step="0.05" value="1" aria-label="Volume"></div>
+      <span class="live live-only">AO VIVO</span>
+      <span id="ctrlName"></span>
+      <button class="icon-btn" id="nextEpBtn" title="Próximo episódio"><svg width="22" height="22" viewBox="0 0 24 24" fill="currentColor"><path d="M5 5v14l10-7z"/><rect x="16" y="5" width="3" height="14" rx="1"/></svg></button>
+      <button class="icon-btn hidden" id="pipBtn" title="Janela flutuante"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="2" y="4" width="20" height="16" rx="2"/><rect x="12" y="11" width="8" height="6" rx="1" fill="currentColor"/></svg></button>
+      <button class="icon-btn hidden" id="fitBtn" title="Ajuste da imagem"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 8V5a2 2 0 0 1 2-2h3M16 3h3a2 2 0 0 1 2 2v3M21 16v3a2 2 0 0 1-2 2h-3M8 21H5a2 2 0 0 1-2-2v-3"/></svg></button>
+      <button class="icon-btn" id="fsBtn" title="Tela cheia (F)"></button>
+    </div>
+  </div>
+</div>
+
+<!-- Tela de ativação -->
+<div id="activate" class="hidden">
+  <div class="act-wrap">
+    <div>
+      <div class="act-brand"><img src="logo.png" alt="REAL IPTV" style="height:110px;filter:drop-shadow(0 8px 24px rgba(0,0,0,.5))"></div>
+      <div class="act-title" id="actTitle">Seu período de teste terminou — ative o aplicativo</div>
+      <div class="act-h">Como ativar?</div>
+      <div class="act-steps">
+        <div class="act-step"><div class="n">1</div><div>Abra o app do seu banco e <span class="hl">escaneie o QR Code Pix</span> ao lado (ou use o Pix copia e cola)</div></div>
+        <div class="act-step"><div class="n">2</div><div>Confirme o pagamento da <span class="hl">anuidade</span> — <span id="actPrice"></span></div></div>
+        <div class="act-step"><div class="n">3</div><div>Aguarde de 1 a 2 minutos e toque em <span class="hl">Atualizar status</span> para liberar</div></div>
+      </div>
+      <div class="act-mac" id="actMac"></div>
+      <div class="act-key" id="actKey"></div>
+      <div class="act-btns"><button class="btn btn-light" id="actRefresh">Atualizar status</button><button class="btn btn-ghost" id="actClose" style="border-radius:999px">Fechar</button></div>
+    </div>
+    <div style="position:relative">
+      <div class="sim-badge hidden" id="simBadge">SIMULAÇÃO — NÃO PAGUE</div>
+      <div class="qr-card">
+        <div class="pix"><svg width="20" height="20" viewBox="0 0 24 24" fill="#32bcad"><path d="M12 2l4.2 4.2-2.1 2.1L12 6.2 9.9 8.3 7.8 6.2zM2 12l4.2-4.2 2.1 2.1L6.2 12l2.1 2.1-2.1 2.1zm20 0l-4.2 4.2-2.1-2.1 2.1-2.1-2.1-2.1 2.1-2.1zM12 22l-4.2-4.2 2.1-2.1 2.1 2.1 2.1-2.1 2.1 2.1z"/></svg>Pague com Pix</div>
+        <div class="qr-box" id="qrBox"></div>
+        <div class="qr-price" id="qrPrice"></div>
+        <div class="qr-sub">Anuidade • 12 meses de uso • 1 aparelho</div>
+        <button class="btn" id="pixCopy">Copiar código Pix (copia e cola)</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div id="backdrop"></div>
+<div class="modal-bg hidden" id="modal"><div class="modal" id="modalBox"></div></div>
+<div id="toast"></div>
+<div id="updPill" class="hidden"></div>
+
+<script>
+(() => {
+'use strict';
+const VERSION = '1.9.8';
+
+/* ================= Utilidades ================= */
+const $ = s => document.querySelector(s);
+const $$ = s => [...document.querySelectorAll(s)];
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const norm = s => String(s || '').normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase().trim();
+const fmt = n => Number(n || 0).toLocaleString('pt-BR');
+const initials = name => (String(name).replace(/[^\p{L}\p{N} ]/gu, '').trim().split(/\s+/).slice(0, 2).map(w => w[0]).join('') || 'TV').toUpperCase();
+const fmtTime = s => { if (!isFinite(s) || s < 0) s = 0; s = Math.floor(s); const h = Math.floor(s / 3600), m = Math.floor(s % 3600 / 60), x = s % 60; return (h ? h + ':' + String(m).padStart(2, '0') : m) + ':' + String(x).padStart(2, '0'); };
+const fmtDate = ms => new Date(ms).toLocaleDateString('pt-BR');
+function hue(str) { let h = 0; for (const c of String(str)) h = (h * 31 + c.charCodeAt(0)) >>> 0; return h % 360; }
+const phBg = t => { const h = hue(t); return `linear-gradient(160deg,hsl(${h} 45% 32%),hsl(${(h + 40) % 360} 50% 14%))`; };
+const cssUrl = u => `url("${String(u).replace(/["\\\n]/g, encodeURIComponent)}")`;
+const raf = fn => { let p = false; return () => { if (p) return; p = true; requestAnimationFrame(() => { p = false; fn(); }); }; };
+let toastTimer;
+function toast(msg, ms = 2600) { const t = $('#toast'); t.textContent = msg; t.classList.add('show'); clearTimeout(toastTimer); toastTimer = setTimeout(() => t.classList.remove('show'), ms); }
+const SB = window.streambox || null; // ponte com o programa (Electron)
+
+const ICON = {
+  play: '<svg width="22" height="22" viewBox="0 0 24 24" fill="currentColor"><path d="M8 5v14l11-7z"/></svg>',
+  pause: '<svg width="22" height="22" viewBox="0 0 24 24" fill="currentColor"><rect x="6" y="5" width="4" height="14" rx="1"/><rect x="14" y="5" width="4" height="14" rx="1"/></svg>',
+  vol: '<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M11 5L6 9H3v6h3l5 4z" fill="currentColor"/><path d="M15.5 8.5a5 5 0 0 1 0 7M18.5 5.5a9 9 0 0 1 0 13"/></svg>',
+  mute: '<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M11 5L6 9H3v6h3l5 4z" fill="currentColor"/><path d="M22 9l-6 6M16 9l6 6"/></svg>',
+  fs: '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/></svg>',
+  fsExit: '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M9 4v5H4M15 4v5h5M9 20v-5H4M15 20v-5h5"/></svg>',
+  star: '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><path d="M12 2.5l2.9 6 6.6.8-4.9 4.5 1.3 6.5L12 17l-5.9 3.3 1.3-6.5L2.5 9.3l6.6-.8z"/></svg>',
+  all: '<svg class="cic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/></svg>',
+  favCat: '<svg class="cic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><path d="M12 2.5l2.9 6 6.6.8-4.9 4.5 1.3 6.5L12 17l-5.9 3.3 1.3-6.5L2.5 9.3l6.6-.8z"/></svg>',
+  clock: '<svg class="cic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>',
+  folder: '<svg class="cic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/></svg>',
+  list: '<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M8 6h13M8 12h13M8 18h13M3 6h.01M3 12h.01M3 18h.01"/></svg>'
+};
+
+/* ================= Armazenamento ================= */
+const K = { LISTS: 'sb_lists', ACTIVE: 'sb_active', FAVS: 'sb_favs', VOL: 'sb_volume', MUTED: 'sb_muted', LAST: 'sb_last', PROG: 'sb_progress', SET: 'sb_settings', OLD_PL: 'sb_playlist', OLD_WHERE: 'sb_playlist_where' };
+const LS = {
+  get(k, d) { try { const v = localStorage.getItem(k); return v == null ? d : JSON.parse(v); } catch (e) { return d; } },
+  set(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); return true; } catch (e) { return false; } },
+  del(k) { try { localStorage.removeItem(k); } catch (e) {} }
+};
+const IDB = {
+  open() { return new Promise((res, rej) => { try { const r = indexedDB.open('streambox', 1); r.onupgradeneeded = () => r.result.createObjectStore('kv'); r.onsuccess = () => res(r.result); r.onerror = () => rej(r.error); } catch (e) { rej(e); } }); },
+  async op(mode, fn) { const db = await this.open(); return new Promise((res, rej) => { const req = fn(db.transaction('kv', mode).objectStore('kv')); req.onsuccess = () => res(req.result); req.onerror = () => rej(req.error); }); },
+  get(k) { return this.op('readonly', s => s.get(k)); },
+  set(k, v) { return this.op('readwrite', s => s.put(v, k)); },
+  del(k) { return this.op('readwrite', s => s.delete(k)); }
+};
+const memText = {}; // reserva caso o IndexedDB falhe
+async function putText(id, text) { memText[id] = text; try { await IDB.set('pl_' + id, text); return true; } catch (e) { return false; } }
+async function getText(id) { if (memText[id]) return memText[id]; try { return await IDB.get('pl_' + id); } catch (e) { return null; } }
+async function delText(id) { delete memText[id]; try { await IDB.del('pl_' + id); } catch (e) {} }
+
+const DEFAULT_SETTINGS = { cfgVersion: 2, useListHost: true, liveMode: 'ffmpeg', liveBuffer: 15, ua: 'auto', timeout: 12, autoNext: true, resume: true, autoRefresh: true, sort: 'list', startView: 'home', epg: true, fsFit: 'zoom' };
+const settings = Object.assign({}, DEFAULT_SETTINGS, LS.get(K.SET, {}));
+// Novo padrão da TV ao vivo (sempre estável + buffer de 15s) aplicado uma vez em quem já tinha o app
+if ((settings.cfgVersion || 1) < 2) { settings.cfgVersion = 2; settings.liveMode = 'ffmpeg'; settings.liveBuffer = 15; LS.set(K.SET, settings); }
+const saveSettings = () => { LS.set(K.SET, settings); if (SB && SB.setUA) SB.setUA(settings.ua); };
+if (SB && SB.setUA) SB.setUA(settings.ua);
+
+/* ================= Parser M3U + separação ================= */
+function parseAttrs(str) { const a = {}; const re = /([\w-]+)\s*=\s*"([^"]*)"|([\w-]+)\s*=\s*([^\s"]+)/g; let m; while ((m = re.exec(str))) a[(m[1] || m[3]).toLowerCase()] = (m[2] ?? m[4] ?? '').trim(); return a; }
+function parseExtinf(line) {
+  const body = line.slice(line.indexOf(':') + 1); let inQ = false, cut = -1;
+  for (let i = 0; i < body.length; i++) { const c = body[i]; if (c === '"') inQ = !inQ; else if (c === ',' && !inQ) { cut = i; break; } }
+  const a = parseAttrs(cut >= 0 ? body.slice(0, cut) : body);
+  const title = cut >= 0 ? body.slice(cut + 1).trim() : '';
+  return { tid: a['tvg-id'] || a['tvg-name'] || '', name: title || a['tvg-name'] || 'Sem nome', logo: a['tvg-logo'] || a['logo'] || '', group: a['group-title'] || '', type: (a['tvg-type'] || a['type'] || '').toLowerCase() };
+}
+function parseM3U(text, baseUrl) {
+  text = String(text).replace(/^﻿/, '');
+  const out = []; let cur = null, extgrp = '';
+  for (const raw of text.split(/\r?\n/)) {
+    const line = raw.trim(); if (!line) continue;
+    const up = line.slice(0, 8).toUpperCase();
+    if (up.startsWith('#EXTINF')) { cur = parseExtinf(line); continue; }
+    if (up.startsWith('#EXTM3U')) { const h = parseAttrs(line.slice(7)); const g = h['url-tvg'] || h['x-tvg-url'] || ''; if (g) out.epgUrl = g.split(',')[0].trim(); continue; }
+    if (up.startsWith('#EXTGRP:')) { extgrp = line.slice(8).trim(); continue; }
+    if (line[0] === '#') continue;
+    let url = line;
+    if (baseUrl && !/^[a-z][a-z0-9+.-]*:/i.test(url)) { try { url = new URL(url, baseUrl).href; } catch (e) {} }
+    const ch = cur || { name: url.split('/').pop() || 'Sem nome', logo: '', group: '', type: '' };
+    ch.url = url; ch.group = (ch.group || extgrp || 'Sem categoria').trim() || 'Sem categoria';
+    ch.nameN = norm(ch.name); ch.id = out.length;
+    out.push(ch); cur = null; extgrp = '';
+  }
+  return out;
+}
+const EP_RES = [
+  /^(.*?)[\s._\-|:]*\b[Ss](\d{1,2})[\s._-]*[EeXx](\d{1,4})\b(.*)$/,
+  /^(.*?)[\s._\-|:]*\bT(\d{1,2})[\s._-]*E[Pp]?(\d{1,4})\b(.*)$/i,
+  /^(.*?)[\s._\-|:]*\b(\d{1,2})x(\d{1,3})\b(.*)$/,
+  /^(.*?)[\s._\-|:]*temporada\s*(\d{1,2})\D{0,12}?epis[oó]dio\s*(\d{1,4})(.*)$/i,
+  /^(.*?)[\s._\-|:]*season\s*(\d{1,2})\D{0,12}?episode\s*(\d{1,4})(.*)$/i
+];
+function parseEpisode(name) {
+  for (const re of EP_RES) {
+    const m = String(name).match(re);
+    if (m) {
+      const series = m[1].replace(/[\s._\-|:]+$/, '').trim();
+      const title = m[4].replace(/^[\s._\-|:]+/, '').trim();
+      return { series, season: +m[2], episode: +m[3], title };
+    }
+  }
+  return null;
+}
+const VOD_EXT = /\.(mp4|mkv|avi|mov|m4v|wmv|webm|mpg|mpeg|divx)$/;
+function classify(ch) {
+  const path = ch.url.split(/[?#]/)[0].toLowerCase();
+  if (ch.type === 'series' || ch.type === 'serie') return 'series';
+  if (ch.type === 'movie' || ch.type === 'vod') return 'movie';
+  if (/\/series\//.test(path)) return 'series';
+  if (/\/(movie|movies|vod)\//.test(path)) return 'movie';
+  if (/\/live\//.test(path)) return 'live';
+  const g = norm(ch.group);
+  if (VOD_EXT.test(path)) {
+    if (parseEpisode(ch.name) || /s[eé]ries?|temporada|novela|anime/.test(g)) return 'series';
+    return 'movie';
+  }
+  if (parseEpisode(ch.name) && /s[eé]ries?|temporada/.test(g)) return 'series';
+  return 'live';
+}
+
+/* ================= Estado ================= */
+const S = {
+  lists: LS.get(K.LISTS, []), activeId: LS.get(K.ACTIVE, null), meta: null,
+  channels: [], liveIdx: [], movieIdx: [], series: [], seriesByKey: new Map(), urlIndex: new Map(), epInfo: new Map(),
+  favs: new Set(LS.get(K.FAVS, [])), progress: LS.get(K.PROG, {}),
+  view: '', stack: [], account: null
+};
+const saveLists = () => { LS.set(K.LISTS, S.lists); LS.set(K.ACTIVE, S.activeId); };
+
+function buildLibrary(list) {
+  S.channels = list; S.liveIdx = []; S.movieIdx = []; S.urlIndex = new Map(); S.epInfo = new Map();
+  const smap = new Map();
+  list.forEach((c, i) => {
+    c.kind = classify(c);
+    S.urlIndex.set(c.url, i);
+    if (c.kind === 'live') S.liveIdx.push(i);
+    else if (c.kind === 'movie') S.movieIdx.push(i);
+    else {
+      const ep = parseEpisode(c.name);
+      const sname = (ep && ep.series) || c.group || c.name;
+      const key = norm(sname).replace(/[^a-z0-9]+/g, ' ').trim() || 'x' + i;
+      if (!smap.has(key)) smap.set(key, { key, name: sname, nameN: norm(sname), logo: c.logo, group: c.group, eps: [] });
+      const s = smap.get(key); if (!s.logo && c.logo) s.logo = c.logo;
+      s.eps.push({ i, season: ep ? ep.season : 1, episode: ep ? ep.episode : null, title: ep ? ep.title : c.name });
+    }
+  });
+  S.series = [...smap.values()];
+  S.seriesByKey = smap;
+  for (const s of S.series) {
+    s.eps.sort((a, b) => a.season - b.season || (a.episode ?? 1e9) - (b.episode ?? 1e9));
+    const perSeason = {};
+    for (const e of s.eps) { perSeason[e.season] = (perSeason[e.season] || 0) + 1; if (e.episode == null) e.episode = perSeason[e.season]; }
+    s.seasons = [...new Set(s.eps.map(e => e.season))];
+    s.eps.forEach((e, n) => S.epInfo.set(e.i, { key: s.key, n }));
+  }
+  L.reset(); M.reset(); SR.reset();
+  return { live: S.liveIdx.length, movies: S.movieIdx.length, series: S.series.length };
+}
+
+/* ================= Guia de programação (EPG) ================= */
+const EPG = { data: null, byName: {}, loading: false };
+const epgNorm = s => String(s || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/\b(fhd|uhd|hd|sd|4k|h265|hevc|\[.*?\]|\(.*?\))\b/g, '').replace(/[^a-z0-9]+/g, '');
+function epgUrl() {
+  if (S.epgSrc) return S.epgSrc;
+  const x = S.meta && S.meta.url && xtreamInfo(S.meta.url);
+  return x ? `${x.base}/xmltv.php?username=${encodeURIComponent(x.user)}&password=${encodeURIComponent(x.pass)}` : '';
+}
+function epgFor(c) {
+  if (!EPG.data || !c) return null;
+  if (c._ek === undefined) {
+    const t = String(c.tid || '').toLowerCase();
+    c._ek = (t && EPG.data[t]) ? t : ((EPG.byName[epgNorm(c.name)] || '').toLowerCase() || null);
+  }
+  return c._ek ? EPG.data[c._ek] : null;
+}
+function epgNow(c) {
+  const L2 = epgFor(c); if (!L2) return null;
+  const now = Date.now(); let k = L2.findIndex(p => p[1] > now);
+  if (k < 0) return null;
+  const cur = L2[k][0] <= now ? L2[k] : null;
+  return { cur, next: cur ? L2[k + 1] : L2[k] };
+}
+const hm = t => new Date(t).toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' });
+const pct = p => Math.max(0, Math.min(100, (Date.now() - p[0]) / (p[1] - p[0]) * 100));
+function epgRowHTML(c) {
+  const e = settings.epg && epgNow(c);
+  if (!e || !e.cur) return `<div class="grp">${esc(c.group)}</div>`;
+  return `<div class="grp prog"><b>Agora</b>${esc(e.cur[2] || 'Sem título')}</div><div class="ebar"><i style="width:${pct(e.cur).toFixed(1)}%"></i></div>`;
+}
+function renderNowEpg(c) {
+  const box = $('#nowEpg'); const e = settings.epg && epgNow(c);
+  if (!e) { box.classList.add('hidden'); $('#nowGroup').classList.remove('hidden'); return; }
+  let h = '';
+  if (e.cur) h += `<div class="l"><b>Agora</b><span class="t">${hm(e.cur[0])}–${hm(e.cur[1])}</span>${esc(e.cur[2] || 'Sem título')}</div><div class="ebar"><i style="width:${pct(e.cur).toFixed(1)}%"></i></div>`;
+  if (e.next) h += `<div class="l"><b>A seguir</b><span class="t">${hm(e.next[0])}</span>${esc(e.next[2] || 'Sem título')}</div>`;
+  if (e.cur && e.cur[3]) h += `<div class="d">${esc(e.cur[3])}</div>`;
+  box.innerHTML = h; box.classList.remove('hidden'); $('#nowGroup').classList.add('hidden');
+}
+function epgChanged() {
+  for (const c of S.channels || []) delete c._ek;
+  const has = !!(EPG.data && settings.epg && Object.keys(EPG.data).length);
+  $('#guideBtn').classList.toggle('hidden', !has);
+  if (S.view === 'live') { renderList(); updateNow(); }
+}
+async function loadEpg(force) {
+  if (!settings.epg || EPG.loading || !SB || !SB.epgLoad) return;
+  const url = epgUrl(); if (!url) { if (force) toast('Esta lista não tem guia de programação.'); return; }
+  const live = S.liveIdx.map(i => S.channels[i]);
+  EPG.loading = true; if (force) toast('Baixando o guia de programação...', 20000);
+  try {
+    const r = await SB.epgLoad({ url, force: !!force, ids: [...new Set(live.map(c => c.tid).filter(Boolean))], names: [...new Set(live.map(c => c.name))] });
+    if (r && r.ok) {
+      EPG.data = r.data || {}; EPG.byName = r.byName || {}; epgChanged();
+      const n = live.filter(c => epgFor(c)).length;
+      if (force) toast(n ? `✓ Guia carregado: ${fmt(n)} canais com programação` : 'O guia da lista veio vazio para estes canais.', 4000);
+    } else if (force) toast('Não foi possível baixar o guia: ' + ((r && r.error) || 'erro'), 5000);
+  } catch (e) { if (force) toast('Não foi possível baixar o guia.', 4000); }
+  EPG.loading = false;
+}
+setInterval(() => { if (S.view === 'live' && EPG.data) { renderList(); updateNow(); } }, 60000);
+setInterval(() => loadEpg(false), 3 * 3600e3);
+
+const GPX = 5; // pixels por minuto na grade
+function openGuide() {
+  const chans = L.filtered.map(i => S.channels[i]).filter(c => epgFor(c)).slice(0, 400);
+  const t0 = Math.floor(Date.now() / 1800000) * 1800000, t1 = t0 + 8 * 3600e3;
+  const W = (t1 - t0) / 60000 * GPX;
+  let times = '<div class="corner"></div>';
+  for (let t = t0; t < t1; t += 1800000) times += `<span style="width:${30 * GPX}px">${hm(t)}</span>`;
+  let rows = '';
+  for (const c of chans) {
+    const i = c.id;
+    let line = '';
+    for (const p of epgFor(c)) {
+      if (p[1] <= t0 || p[0] >= t1) continue;
+      const a = Math.max(p[0], t0), b = Math.min(p[1], t1);
+      const on = p[0] <= Date.now() && p[1] > Date.now();
+      line += `<div class="g-p${on ? ' on' : ''}" tabindex="0" data-play="${i}" title="${esc((p[2] || '') + (p[3] ? ' — ' + p[3] : ''))}" style="left:${(a - t0) / 60000 * GPX}px;width:${Math.max(4, (b - a) / 60000 * GPX - 3)}px"><div class="tt">${esc(p[2] || 'Sem título')}</div><div class="hh">${hm(p[0])} – ${hm(p[1])}</div></div>`;
+    }
+    rows += `<div class="g-row"><div class="g-ch" tabindex="0" data-play="${i}"><div class="logo">${logoHTML(c)}</div><div class="n">${esc(c.name)}</div></div><div class="g-line" style="width:${W}px">${line}</div></div>`;
+  }
+  const nowX = 210 + (Date.now() - t0) / 60000 * GPX;
+  openModal(`<div class="g-head"><h3>Guia de programação</h3><span class="sub">${esc(L.cat === '__all' ? 'Todos os canais' : L.catLabel())} • ${fmt(chans.length)} canais</span><button class="btn btn-ghost btn-sm" data-a="close">Fechar</button></div>
+    <div class="g-wrap" id="gWrap"><div class="g-grid" style="width:${210 + W}px"><div class="g-times">${times}</div>${rows || '<div class="g-empty">Nenhum canal desta categoria tem programação no guia.</div>'}<div class="g-nowline" style="left:${nowX}px"></div></div></div>`, false, a => { if (a === 'close') closeModal(); });
+  $('#modalBox').className = 'modal guide';
+  const w = $('#gWrap');
+  w.addEventListener('click', e => { const el = e.target.closest('[data-play]'); if (!el) return; closeModal(); playLive(+el.dataset.play); });
+  w.addEventListener('keydown', e => { if (e.key === 'Enter') { const el = e.target.closest('[data-play]'); if (el) { e.preventDefault(); closeModal(); playLive(+el.dataset.play); } } });
+  const f = w.querySelector('.g-p.on, .g-ch'); if (f) setTimeout(() => f.focus({ preventScroll: true }), 50);
+}
+$('#guideBtn').addEventListener('click', openGuide);
+
+/* ================= Navegação ================= */
+const VIEWS = { home: 'Início', live: 'TV ao Vivo', movies: 'Filmes', series: 'Séries', serie: '', lists: 'Minhas listas', account: 'Conta', settings: 'Configurações' };
+const SEARCHABLE = { live: 'Buscar canal...', movies: 'Buscar filme...', series: 'Buscar série...' };
+const SIDES = { live: '#liveSide', movies: '#movSide', series: '#serSide' };
+function go(view, push = true) {
+  if (view === S.view) return;
+  if (S.view === 'live' && view !== 'live') stopPlayback();
+  if (push) S.stack.push(S.view);
+  S.view = view;
+  $$('.view').forEach(v => v.classList.add('hidden'));
+  $('#v-' + view).classList.remove('hidden');
+  $('#app').classList.toggle('at-home', view === 'home');
+  $('#viewTitle').textContent = view === 'serie' ? (SR.open ? SR.open.name : 'Série') : VIEWS[view];
+  const sp = SEARCHABLE[view];
+  $('#searchBox').classList.toggle('hidden', !sp);
+  if (sp) { $('#search').placeholder = sp; $('#search').value = ({ live: L, movies: M, series: SR })[view].query; $('#clearSearch').classList.toggle('hidden', !$('#search').value); }
+  $('#menuBtn').classList.toggle('can', !!SIDES[view]);
+  closeDrawer();
+  if (view === 'home') renderHome();
+  if (view === 'live') { if (!$('#liveSlot').contains(player)) mountPlayer('live'); renderLive(); }
+  if (view === 'movies') M.grid.render();
+  if (view === 'series') SR.grid.render();
+  if (view === 'lists') renderLists();
+  if (view === 'account') renderAccount();
+  if (view === 'settings') renderSettings();
+  if (window.__onView) window.__onView(view);
+}
+function back() {
+  if (SB && SB.native && fsEl() && $('#modal').classList.contains('hidden')) { toggleFs(); return; }
+  if (!$('#activate').classList.contains('hidden')) { if (actSim || !['expired', 'blocked'].includes(licenseState().mode)) hideActivation(); return; }
+  if (!$('#modal').classList.contains('hidden')) { closeModal(); return; }
+  if (!$('#vod').classList.contains('hidden')) { closeVod(); return; }
+  if ($('.side.open')) { closeDrawer(); return; }
+  if (S.view === 'home') { if (SB && SB.native) confirmBox('Sair do REAL IPTV?', 'Deseja fechar o aplicativo?', 'Sair').then(ok => { if (ok) SB.quit(); }); return; }
+  const prev = S.stack.pop() || 'home';
+  go(prev, false);
+}
+$('#backBtn').addEventListener('click', back);
+$('#homeBtn').addEventListener('click', () => { S.stack = []; go('home', false); });
+$$('[data-go]').forEach(b => b.addEventListener('click', () => go(b.dataset.go)));
+function closeDrawer() { $$('.side').forEach(s => s.classList.remove('open')); $('#backdrop').classList.remove('show'); }
+$('#menuBtn').addEventListener('click', () => { const s = $(SIDES[S.view] || ''); if (s) { s.classList.add('open'); $('#backdrop').classList.add('show'); } });
+$('#backdrop').addEventListener('click', closeDrawer);
+function tickClock() { const t = new Date().toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' }); $('#clock').textContent = t; $('#homeClock').textContent = t; }
+setInterval(tickClock, 15000); tickClock();
+
+/* ================= Identificação do aparelho ================= */
+const DEV = (SB && SB.device) || null;
+function renderDevice() {
+  if (!DEV) return;
+  $('#homeDev').innerHTML = `<span>Device key:</span> ${esc(DEV.key)}<br><span>MAC:</span> ${esc(DEV.mac)}`;
+  $('#setupDev').classList.remove('hidden');
+  $('#setupDev').innerHTML = `Device key: <b>${esc(DEV.key)}</b> &nbsp;•&nbsp; MAC: <b>${esc(DEV.mac)}</b>`;
+}
+renderDevice();
+
+/* ================= Teste grátis + ativação ================= */
+// >>> CONFIGURAÇÃO DO SERVIDOR E PAGAMENTO <<<
+const SERVER = 'https://streambox-ativacao.netlify.app';
+const PAY = { trialDays: 7, price: 20.00, pixKey: 'sua-chave-pix@exemplo.com', pixName: 'REAL IPTV', pixCity: 'SAO PAULO' };
+const LIC = { st: LS.get('sb_lic', null), online: false };   // último status recebido do servidor
+const trialStart = (DEV && DEV.firstRun) || LS.get('sb_trial_start', null) || (() => { const t = Date.now(); LS.set('sb_trial_start', t); return t; })();
+async function api(path, opts = {}) {
+  if (SB && SB.http) { const r = await SB.http(opts.method || 'GET', SERVER + path, opts.body || ''); let j = null; try { j = JSON.parse(r.text); } catch (e) {} return { ok: r.status >= 200 && r.status < 300, status: r.status, data: j }; }
+  const ctl = new AbortController(); const t = setTimeout(() => ctl.abort(), 12000);
+  try {
+    const res = await fetch(SERVER + path, { ...opts, signal: ctl.signal, headers: { 'Content-Type': 'application/json', ...(opts.headers || {}) } });
+    let j = null; try { j = await res.json(); } catch (e) {}
+    return { ok: res.ok, status: res.status, data: j };
+  } catch (e) { return { ok: false, status: 0, data: null }; } finally { clearTimeout(t); }
+}
+function applyServerStatus(d) {
+  if (!d || !d.status) return;
+  LIC.st = { ...d, savedAt: Date.now() }; LIC.online = true; LS.set('sb_lic', LIC.st);
+  if (d.price) PAY.price = +d.price;
+  if (d.playlist && d.playlist.url) autoAddPlaylist(d.playlist);
+}
+async function registerDevice() {
+  if (!DEV) return;
+  const r = await api('/api/device/register', { method: 'POST', body: JSON.stringify({ mac: DEV.mac, deviceKey: DEV.key, platform: DEV.platform || 'Windows', appVersion: (SB && SB.appVersion) || VERSION }) });
+  if (r.ok) applyServerStatus(r.data);
+  return r.ok;
+}
+async function refreshStatus() {
+  if (!DEV) return false;
+  const r = await api('/api/device/status?mac=' + encodeURIComponent(DEV.mac));
+  if (r.ok) { applyServerStatus(r.data); return true; }
+  if (r.status === 404) return registerDevice();
+  return false;
+}
+function licenseState() {
+  const st = LIC.st, now = Date.now();
+  if (st) {
+    // Usa o último status do servidor (funciona mesmo se a internet cair por um tempo)
+    if (st.status === 'blocked') return { mode: 'blocked' };
+    if (st.activeUntil && Date.parse(st.activeUntil) > now) return { mode: 'active', until: Date.parse(st.activeUntil) };
+    if (st.trialEndsAt && Date.parse(st.trialEndsAt) > now) return { mode: 'trial', left: Math.max(1, Math.ceil((Date.parse(st.trialEndsAt) - now) / 864e5)) };
+    return { mode: 'expired' };
+  }
+  const left = Math.ceil((trialStart + PAY.trialDays * 864e5 - now) / 864e5);
+  return left > 0 ? { mode: 'trial', left } : { mode: 'expired' };
+}
+async function autoAddPlaylist(pl) {
+  if (S.lists.some(l => l.url === pl.url)) return;
+  try {
+    const text = await fetchPlaylist(pl.url);
+    await addList(text, { source: 'url', url: pl.url, name: pl.name || 'Minha lista' });
+    toast('✓ Sua lista foi carregada automaticamente', 4000);
+  } catch (e) {}
+}
+const money = v => v.toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' });
+// Pix "copia e cola" local (usado só na simulação)
+function pixPayload({ key, name, city, amount, txid }) {
+  const f = (id, v) => id + String(v.length).padStart(2, '0') + v;
+  const clean = v => v.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toUpperCase();
+  const mai = f('00', 'br.gov.bcb.pix') + f('01', key);
+  let p = f('00', '01') + f('26', mai) + f('52', '0000') + f('53', '986') + (amount ? f('54', amount.toFixed(2)) : '') + f('58', 'BR') + f('59', clean(name).slice(0, 25)) + f('60', clean(city).slice(0, 15)) + f('62', f('05', (txid || '***').replace(/[^A-Za-z0-9]/g, '').slice(0, 25) || '***')) + '6304';
+  let crc = 0xffff;
+  for (let i = 0; i < p.length; i++) { crc ^= p.charCodeAt(i) << 8; for (let j = 0; j < 8; j++) crc = (crc & 0x8000) ? ((crc << 1) ^ 0x1021) & 0xffff : (crc << 1) & 0xffff; }
+  return p + crc.toString(16).toUpperCase().padStart(4, '0');
+}
+let actSim = false;
+let actPoll = null;
+function drawQR(code) { try { const qr = qrcode(0, 'M'); qr.addData(code); qr.make(); $('#qrBox').innerHTML = qr.createSvgTag({ cellSize: 6, margin: 2, scalable: true }); } catch (e) { $('#qrBox').textContent = 'QR indisponível'; } }
+async function showActivation(sim) {
+  actSim = !!sim;
+  const st = licenseState();
+  $('#actTitle').textContent = st.mode === 'blocked' ? 'Este aparelho está bloqueado — fale com o suporte'
+    : (!sim && st.mode === 'trial') ? `Você está no teste grátis: faltam ${st.left} dia${st.left === 1 ? '' : 's'} — ative quando quiser`
+    : (!sim && st.mode === 'active') ? 'Aplicativo ativado — você pode renovar antecipadamente' : 'Seu período de teste terminou — ative o aplicativo';
+  $('#actPrice').textContent = money(PAY.price) + ' por ano';
+  $('#qrPrice').innerHTML = money(PAY.price) + ' <small>/ano</small>';
+  $('#actMac').textContent = 'MAC: ' + (DEV ? DEV.mac : '—');
+  $('#actKey').textContent = 'Device key: ' + (DEV ? DEV.key : '—');
+  $('#simBadge').classList.toggle('hidden', !sim);
+  $('#activate').classList.remove('hidden');
+  clearInterval(actPoll);
+  if (sim) { const code = pixPayload({ key: PAY.pixKey, name: PAY.pixName, city: PAY.pixCity, amount: PAY.price, txid: 'SB' + (DEV ? DEV.key : '') }); $('#pixCopy').dataset.code = code; drawQR(code); return; }
+  // Pix de verdade, gerado pelo Mercado Pago para este aparelho
+  $('#qrBox').innerHTML = '<div class="spinner" style="border-color:rgba(0,0,0,.1);border-top-color:#0f766e"></div>';
+  $('#pixCopy').dataset.code = '';
+  const r = DEV ? await api('/api/pay/pix', { method: 'POST', body: JSON.stringify({ mac: DEV.mac }) }) : { ok: false };
+  if (r.ok && r.data && (r.data.qrCodeBase64 || r.data.qrCode)) {
+    $('#pixCopy').dataset.code = r.data.qrCode || '';
+    if (r.data.amount) { PAY.price = +r.data.amount; $('#qrPrice').innerHTML = money(PAY.price) + ' <small>/ano</small>'; $('#actPrice').textContent = money(PAY.price) + ' por ano'; }
+    if (r.data.qrCodeBase64) $('#qrBox').innerHTML = `<img alt="QR Code Pix" src="data:image/png;base64,${r.data.qrCodeBase64}">`; else drawQR(r.data.qrCode);
+  } else {
+    let msg = r.data && r.data.message ? r.data.message : (r.status === 0 ? 'Sem conexão com o servidor.' : 'Não foi possível gerar o Pix agora.');
+    if (/without key enabled|key enabled for QR/i.test(msg)) msg = 'O Pix ainda não está habilitado para recebimento.';
+    else if (r.data && r.data.error === 'pagamento_nao_configurado') msg = 'Pagamento ainda não configurado.';
+    $('#qrBox').innerHTML = `<div style="padding:20px;color:#b91c1c;font-weight:600">${esc(msg)}<br><span style="color:#555;font-weight:500;font-size:13px">Tente de novo em instantes ou fale com o suporte.</span></div>`;
+  }
+  // Confere sozinho a cada 5 segundos enquanto a tela estiver aberta
+  actPoll = setInterval(async () => { if ($('#activate').classList.contains('hidden')) { clearInterval(actPoll); return; } if (await refreshStatus() && licenseState().mode === 'active' && LIC.st && LIC.st.status === 'active') { clearInterval(actPoll); toast('✓ Pagamento confirmado! Aplicativo ativado.', 5000); hideActivation(); renderTrial(); } }, 5000);
+}
+function hideActivation() { $('#activate').classList.add('hidden'); clearInterval(actPoll); }
+$('#pixCopy').addEventListener('click', async e => { try { await navigator.clipboard.writeText(e.currentTarget.dataset.code); toast('✓ Código Pix copiado. Cole no app do banco em "Pix copia e cola".', 4500); } catch (err) { toast('Não foi possível copiar'); } });
+$('#actRefresh').addEventListener('click', async () => {
+  if (actSim) { toast('Isto é só uma simulação.'); return; }
+  const b = $('#actRefresh'); b.disabled = true; b.textContent = 'Verificando...';
+  const ok = await refreshStatus();
+  b.disabled = false; b.textContent = 'Atualizar status';
+  if (!ok) { toast('Sem conexão com o servidor. Verifique sua internet.', 4500); return; }
+  const st = licenseState();
+  if (st.mode === 'active') { toast('✓ Aplicativo ativado!'); hideActivation(); renderTrial(); return; }
+  if (st.mode === 'trial') { toast(`Você ainda está no teste grátis (${st.left} dia${st.left === 1 ? '' : 's'}).`); return; }
+  toast('Pagamento ainda não identificado. Se já pagou, aguarde 1 a 2 minutos e tente de novo.', 5000);
+});
+$('#actClose').addEventListener('click', () => {
+  if (!actSim && ['expired', 'blocked'].includes(licenseState().mode)) { if (SB && SB.quit) SB.quit(); else window.close(); return; }
+  hideActivation();
+});
+function renderTrial() {
+  const st = licenseState(), box = $('#trialBox');
+  if (st.mode === 'active') box.innerHTML = `<span class="trial-pill active">✓ Ativado${st.until ? ' até ' + esc(fmtDate(st.until)) : ''}</span>`;
+  else if (st.mode === 'trial') box.innerHTML = `<span class="trial-pill">Teste grátis: faltam ${st.left} dia${st.left === 1 ? '' : 's'} <button id="trialBtn">Ativar agora</button></span>`;
+  else box.innerHTML = `<span class="trial-pill" style="border-color:rgba(248,113,113,.6);color:#fecaca">${st.mode === 'blocked' ? 'Aparelho bloqueado' : 'Teste encerrado'} <button id="trialBtn">Ativar</button></span>`;
+  const b = $('#trialBtn'); if (b) b.onclick = () => showActivation(false);
+}
+function enforceLicense() { renderTrial(); const m = licenseState().mode; if ((m === 'expired' || m === 'blocked') && $('#activate').classList.contains('hidden')) showActivation(false); }
+async function syncLicense() { if (LIC.st) await refreshStatus(); else await registerDevice(); enforceLicense(); }
+setInterval(syncLicense, 30 * 60 * 1000);
+
+/* ================= Início ================= */
+function renderHome() {
+  renderTrial();
+  $('#cntLive').textContent = `${fmt(S.liveIdx.length)} canais`;
+  $('#cntMovies').textContent = `${fmt(S.movieIdx.length)} filmes`;
+  $('#cntSeries').textContent = `${fmt(S.series.length)} séries`;
+  const m = S.meta || {};
+  let meta = `<b>${esc(m.name || 'Lista')}</b>`;
+  const acc = S.account;
+  if (acc && acc.ok) meta = acc.exp ? `Sua lista vence em: <b>${esc(fmtDate(acc.exp))}</b><small>${esc(m.name || '')}</small>` : `Lista sem data de vencimento<small>${esc(m.name || '')}</small>`;
+  $('#homeMeta').innerHTML = meta;
+  // Fundo com capas da própria lista
+  const bg = $('#homeBg');
+  if (!bg.dataset.for || bg.dataset.for !== S.activeId) {
+    bg.dataset.for = S.activeId || '';
+    const pool = S.movieIdx.concat(S.series.map(s => S.urlIndex.get(s.eps[0] && S.channels[s.eps[0].i].url))).map(i => S.channels[i]).filter(c => c && c.logo);
+    let html = '';
+    for (let k = 0; k < 54; k++) {
+      const c = pool.length ? pool[Math.floor(Math.random() * pool.length)] : null;
+      html += c ? `<div data-bg="${esc(c.logo)}"></div>` : `<div style="background:${phBg('x' + k)}"></div>`;
+    }
+    bg.innerHTML = html;
+    bg.querySelectorAll('[data-bg]').forEach(d => { d.style.backgroundImage = cssUrl(d.dataset.bg); });
+  }
+  renderContinue();
+}
+function progressList(limit = 14) {
+  const seenSeries = new Set(); const out = [];
+  Object.entries(S.progress).sort((a, b) => b[1].at - a[1].at).forEach(([url, p]) => {
+    if (out.length >= limit) return;
+    const i = S.urlIndex.get(url); if (i == null) return;
+    const c = S.channels[i];
+    if (c.kind === 'series') {
+      const info = S.epInfo.get(i); if (!info || seenSeries.has(info.key)) return;
+      seenSeries.add(info.key);
+      const s = S.seriesByKey.get(info.key);
+      let target = info.n, resume = p.t;
+      if (p.done) { target = info.n + 1; resume = 0; if (target >= s.eps.length) return; }
+      out.push({ i: s.eps[target].i, series: s, ep: s.eps[target], resume, pct: p.done ? 0 : p.t / p.d * 100 });
+    } else if (c.kind === 'movie' && !p.done) out.push({ i, resume: p.t, pct: p.t / p.d * 100 });
+  });
+  return out;
+}
+function renderContinue() {
+  const items = settings.resume ? progressList() : [];
+  $('#continueBox').classList.toggle('hidden', !items.length);
+  $('#continueRow').innerHTML = items.map((it, k) => {
+    const c = S.channels[it.i];
+    const title = it.series ? it.series.name : c.name;
+    const sub = it.series ? `T${it.ep.season} E${it.ep.episode}` + (it.resume ? ` • ${fmtTime(it.resume)}` : ' • próximo') : `Parou em ${fmtTime(it.resume)}`;
+    const logo = it.series ? it.series.logo : c.logo;
+    return `<button class="citem" data-k="${k}"><div class="ct"><div class="mini" style="background:${phBg(title)}">${logo ? `<img src="${esc(logo)}" style="position:absolute;inset:0;width:100%;height:100%;object-fit:cover" loading="lazy" onerror="this.remove()">` : ''}</div><div style="min-width:0"><div class="nm">${esc(title)}</div><div class="sb">${esc(sub)}</div></div></div><div class="pbar" style="position:relative"><i style="width:${Math.max(2, it.pct || 0)}%"></i></div></button>`;
+  }).join('');
+  $('#continueRow').onclick = e => { const b = e.target.closest('.citem'); if (!b) return; const it = items[+b.dataset.k]; openVod(it.i, { resumeAt: it.resume }); };
+}
+$('#exitBtn').addEventListener('click', () => { if (SB && SB.quit) SB.quit(); else window.close(); });
+$('#reloadBtn').addEventListener('click', () => refreshActive(true));
+
+/* ================= Filtros genéricos ================= */
+function makeSection(name, opts) {
+  return {
+    name, cat: '__all', query: '', filtered: [], groups: [], groupMap: new Map(), grid: null,
+    reset() { this.cat = '__all'; this.query = ''; this.groups = []; this.groupMap = new Map(); for (const it of opts.items()) { const g = opts.group(it); if (!this.groupMap.has(g)) this.groupMap.set(g, []); this.groupMap.get(g).push(it); } this.groups = [...this.groupMap.keys()]; this.renderCats(); this.apply(); },
+    catLabel() { if (this.cat === '__all') return opts.allLabel; if (this.cat === '__fav') return 'Favoritos'; if (this.cat === '__cont') return 'Continuar assistindo'; return this.groups[+this.cat.slice(2)] || ''; },
+    renderCats() {
+      const box = $(opts.catsEl); const f = norm(($(`.catFilter[data-for="${name}"]`) || {}).value);
+      const btn = (key, label, count, icon) => `<button class="cat${this.cat === key ? ' active' : ''}" data-cat="${esc(key)}">${icon}<span class="cname">${esc(label)}</span><span class="cnum">${fmt(count)}</span></button>`;
+      const all = opts.items();
+      let html = btn('__all', opts.allLabel, all.length, ICON.all) + btn('__fav', 'Favoritos', all.filter(opts.isFav).length, ICON.favCat);
+      if (opts.cont) { const n = opts.cont().length; if (n) html += btn('__cont', 'Continuar assistindo', n, ICON.clock); }
+      html += '<div class="cat-sep">Categorias</div>'; let shown = 0;
+      this.groups.forEach((g, idx) => { if (f && !norm(g).includes(f)) return; html += btn('g:' + idx, g, this.groupMap.get(g).length, ICON.folder); shown++; });
+      if (!shown) html += '<div class="empty" style="padding:16px">Nenhuma categoria</div>';
+      box.innerHTML = html;
+    },
+    apply(resetScroll = true) {
+      let base;
+      if (this.cat === '__all') base = opts.items();
+      else if (this.cat === '__fav') base = opts.items().filter(opts.isFav);
+      else if (this.cat === '__cont') base = opts.cont();
+      else base = this.groupMap.get(this.catLabel()) || [];
+      const q = norm(this.query);
+      let arr = q ? base.filter(it => opts.nameN(it).includes(q)) : base;
+      if (settings.sort === 'az' && this.cat !== '__cont') arr = arr.slice().sort((a, b) => { const x = opts.nameN(a), y = opts.nameN(b); return x < y ? -1 : x > y ? 1 : 0; });
+      this.filtered = arr;
+      $(opts.titleEl).textContent = q ? `"${this.query}" em ${this.catLabel()}` : this.catLabel();
+      $(opts.countEl).textContent = `${fmt(arr.length)} ${opts.unit}`;
+      opts.render(resetScroll);
+    }
+  };
+}
+document.addEventListener('click', e => {
+  const b = e.target.closest('.cat'); if (!b) return;
+  const sec = b.closest('#liveCats') ? L : b.closest('#movCats') ? M : b.closest('#serCats') ? SR : null; if (!sec) return;
+  sec.cat = b.dataset.cat; sec.renderCats(); sec.apply(true); closeDrawer();
+});
+$$('.catFilter').forEach(inp => inp.addEventListener('input', () => ({ live: L, movies: M, series: SR })[inp.dataset.for].renderCats()));
+let searchTimer;
+$('#search').addEventListener('input', e => {
+  $('#clearSearch').classList.toggle('hidden', !e.target.value);
+  clearTimeout(searchTimer);
+  searchTimer = setTimeout(() => { const sec = ({ live: L, movies: M, series: SR })[S.view]; if (sec) { sec.query = e.target.value; sec.apply(); } }, 140);
+});
+$('#clearSearch').addEventListener('click', () => { $('#search').value = ''; $('#search').dispatchEvent(new Event('input')); $('#search').focus(); });
+
+/* ================= TV ao vivo ================= */
+const ROW = 64;
+const L = makeSection('live', {
+  items: () => S.liveIdx, group: i => S.channels[i].group, nameN: i => S.channels[i].nameN,
+  isFav: i => S.favs.has(S.channels[i].url), allLabel: 'Todos', unit: 'canais',
+  catsEl: '#liveCats', titleEl: '#liveTitle', countEl: '#liveCount',
+  render: reset => { if (reset) $('#list').scrollTop = 0; renderList(); }
+});
+L.current = -1;
+function logoHTML(c) { const ini = `<span>${esc(initials(c.name))}</span>`; return c.logo ? ini + `<img src="${esc(c.logo)}" alt="" loading="lazy" decoding="async" referrerpolicy="no-referrer" onerror="this.remove()">` : ini; }
+function renderList() {
+  const list = $('#list'), items = $('#listItems'), n = L.filtered.length;
+  $('#listSpacer').style.height = (n * ROW) + 'px';
+  if (!n) {
+    items.style.transform = 'none';
+    items.innerHTML = !S.liveIdx.length ? '<div class="empty"><strong>Nenhum canal ao vivo nesta lista</strong>Esta lista só tem filmes e/ou séries.</div>'
+      : L.cat === '__fav' && !L.query ? '<div class="empty"><strong>Nenhum favorito ainda</strong>Toque na estrela ☆ ao lado de um canal para salvá-lo aqui.</div>'
+      : '<div class="empty"><strong>Nenhum canal encontrado</strong>Tente outro termo de busca ou outra categoria.</div>';
+    return;
+  }
+  const top = list.scrollTop, h = list.clientHeight || 600;
+  const start = Math.max(0, Math.floor(top / ROW) - 8), end = Math.min(n, Math.ceil((top + h) / ROW) + 8);
+  let html = '';
+  for (let k = start; k < end; k++) {
+    const i = L.filtered[k], c = S.channels[i], fav = S.favs.has(c.url);
+    html += `<div class="row${i === L.current ? ' active' : ''}" tabindex="0" data-i="${i}"><div class="logo">${logoHTML(c)}</div><div class="meta"><div class="name">${esc(c.name)}</div>${epgRowHTML(c)}</div><div class="eq"><i></i><i></i><i></i></div><button class="star${fav ? ' on' : ''}" data-star="${i}" title="${fav ? 'Remover dos favoritos' : 'Favoritar'}">${ICON.star}</button></div>`;
+  }
+  const ae = document.activeElement, fi = ae && ae.classList && ae.classList.contains('row') && items.contains(ae) ? ae.dataset.i : null;
+  items.style.transform = `translateY(${start * ROW}px)`;
+  items.innerHTML = html;
+  if (fi != null) { const el = items.querySelector(`.row[data-i="${fi}"]`); if (el) el.focus({ preventScroll: true }); }
+}
+function renderLive() { renderList(); updateNow(); }
+$('#list').addEventListener('scroll', raf(renderList), { passive: true });
+$('#listItems').addEventListener('click', e => {
+  const s = e.target.closest('[data-star]'); if (s) { e.stopPropagation(); toggleFav(+s.dataset.star); return; }
+  const r = e.target.closest('.row'); if (r) playLive(+r.dataset.i);
+});
+function scrollToCurrent() { const k = L.filtered.indexOf(L.current); if (k < 0) return; const list = $('#list'), y = k * ROW; if (y < list.scrollTop || y + ROW > list.scrollTop + list.clientHeight) list.scrollTop = y - list.clientHeight / 2 + ROW / 2; }
+function playLive(i) {
+  const c = S.channels[i]; if (!c) return;
+  if (SB && SB.native && P && P.live && P.i === i && !fsEl()) { toggleFs(); return; }
+  L.current = i; LS.set(K.LAST, c.url);
+  if (!$('#liveSlot').contains(player)) mountPlayer('live');
+  setPlayerMode({ live: true, name: c.name });
+  P = { i, live: true };
+  updateNow(); renderList(); scrollToCurrent();
+  // Fecha a conexão anterior e espera um instante antes de abrir a próxima (zapping rápido)
+  token++; destroyPlayer(); hideError(); setIdle(false); setLoading(true, 'Carregando canal...');
+  clearTimeout(zapTimer);
+  zapTimer = setTimeout(() => { if (P && P.live && P.i === i) startPlayback(c.url); }, 450);
+}
+let zapTimer;
+function updateNow() {
+  const c = S.channels[L.current];
+  if (!c || c.kind !== 'live') { $('#now').classList.add('hidden'); return; }
+  $('#now').classList.remove('hidden');
+  $('#nowLogo').innerHTML = logoHTML(c); $('#nowName').textContent = c.name; $('#nowGroup').textContent = c.group;
+  renderNowEpg(c);
+  const on = S.favs.has(c.url); $('#nowStar').classList.toggle('on', on); $('#nowStar').title = on ? 'Remover dos favoritos' : 'Favoritar';
+}
+function stepLive(dir) { const A = L.filtered; if (!A.length) return; let k = A.indexOf(L.current); k = k < 0 ? 0 : (k + dir + A.length) % A.length; playLive(A[k]); }
+$('#prevBtn').addEventListener('click', () => stepLive(-1));
+$('#nextBtn').addEventListener('click', () => stepLive(1));
+$('#nowStar').addEventListener('click', () => toggleFav(L.current));
+
+/* Favoritos (canais, filmes e séries) */
+function toggleFav(i) {
+  const c = S.channels[i]; if (!c) return;
+  if (S.favs.has(c.url)) { S.favs.delete(c.url); toast('Removido dos favoritos'); } else { S.favs.add(c.url); toast('⭐ Adicionado aos favoritos'); }
+  LS.set(K.FAVS, [...S.favs]);
+  if (c.kind === 'live') { L.renderCats(); if (L.cat === '__fav') L.apply(false); else renderList(); updateNow(); }
+  if (c.kind === 'movie') { M.renderCats(); M.apply(false); }
+}
+const seriesFavKey = s => 'series:' + s.key;
+function toggleSeriesFav(s) {
+  const k = seriesFavKey(s);
+  if (S.favs.has(k)) { S.favs.delete(k); toast('Removida dos favoritos'); } else { S.favs.add(k); toast('⭐ Série adicionada aos favoritos'); }
+  LS.set(K.FAVS, [...S.favs]); SR.renderCats(); SR.apply(false);
+}
+
+/* ================= Grade de capas (filmes e séries) ================= */
+function posterInner(title, logo, extra = '') {
+  return `<div class="ph" style="background:${phBg(title)}"><span>${esc(title)}</span></div>${logo ? `<img src="${esc(logo)}" alt="" loading="lazy" decoding="async" referrerpolicy="no-referrer" onerror="this.remove()">` : ''}${extra}`;
+}
+function makeGrid(scroller, inner, o) {
+  const g = { items: [], gap: 16 };
+  g.render = () => {
+    if (!scroller.offsetParent) return;
+    const W = scroller.clientWidth - 32; if (W <= 0) return;
+    const minW = (W < 500 || innerHeight < 560) ? 120 : 160;
+    const cols = Math.max(2, Math.floor((W + g.gap) / (minW + g.gap)));
+    const cw = (W - (cols - 1) * g.gap) / cols, chh = cw * 1.5 + 52, rowH = chh + g.gap;
+    const n = g.items.length;
+    if (!n) { inner.style.height = 'auto'; inner.innerHTML = o.empty(); return; }
+    const rows = Math.ceil(n / cols);
+    inner.style.height = (rows * rowH + 24) + 'px';
+    const top = scroller.scrollTop, h = scroller.clientHeight;
+    const r0 = Math.max(0, Math.floor(top / rowH) - 2), r1 = Math.min(rows, Math.ceil((top + h) / rowH) + 2);
+    let html = '';
+    for (let r = r0; r < r1; r++) for (let c = 0; c < cols; c++) {
+      const k = r * cols + c; if (k >= n) break;
+      html += o.card(g.items[k], k, `left:${16 + c * (cw + g.gap)}px;top:${16 + r * rowH}px;width:${cw}px`);
+    }
+    const ae = document.activeElement, fk = ae && ae.dataset && ae.dataset.k != null && inner.contains(ae) ? ae.dataset.k : null;
+    inner.innerHTML = html;
+    if (fk != null) { const el = inner.querySelector(`[data-k="${fk}"]`); if (el) el.focus({ preventScroll: true }); }
+  };
+  g.set = (items, reset) => { g.items = items; if (reset) scroller.scrollTop = 0; g.render(); };
+  scroller.addEventListener('scroll', raf(g.render), { passive: true });
+  window.addEventListener('resize', raf(g.render));
+  inner.addEventListener('click', e => { const el = e.target.closest('[data-k]'); if (el) o.click(g.items[+el.dataset.k]); });
+  return g;
+}
+const progPct = url => { const p = S.progress[url]; return p && !p.done && p.d ? Math.max(2, p.t / p.d * 100) : 0; };
+
+/* Filmes */
+const M = makeSection('movies', {
+  items: () => S.movieIdx, group: i => S.channels[i].group, nameN: i => S.channels[i].nameN,
+  isFav: i => S.favs.has(S.channels[i].url), allLabel: 'Todos', unit: 'filmes',
+  cont: () => S.movieIdx.filter(i => { const p = S.progress[S.channels[i].url]; return p && !p.done; }),
+  catsEl: '#movCats', titleEl: '#movTitle', countEl: '#movCount',
+  render: reset => M.grid && M.grid.set(M.filtered, reset)
+});
+M.grid = makeGrid($('#movScroll'), $('#movGrid'), {
+  card: (i, k, style) => { const c = S.channels[i], pct = progPct(c.url); return `<div class="card" tabindex="0" data-k="${k}" style="${style}"><div class="poster">${posterInner(c.name, c.logo, (S.favs.has(c.url) ? '<span class="fav-badge">★</span>' : '') + (pct ? `<div class="pbar"><i style="width:${pct}%"></i></div>` : ''))}</div><div class="ctitle">${esc(c.name)}</div><div class="csub">${esc(c.group)}</div></div>`; },
+  click: i => openMovie(i),
+  empty: () => !S.movieIdx.length ? '<div class="empty"><strong>Nenhum filme nesta lista</strong>A lista carregada não tem filmes.</div>' : M.cat === '__fav' && !M.query ? '<div class="empty"><strong>Nenhum filme favorito</strong>Abra um filme e toque em "Favoritar".</div>' : '<div class="empty"><strong>Nenhum filme encontrado</strong>Tente outro termo ou categoria.</div>'
+});
+function openMovie(i) {
+  const c = S.channels[i], p = S.progress[c.url], fav = S.favs.has(c.url);
+  const canResume = settings.resume && p && !p.done && p.t > 10;
+  openModal(`<div class="movie-box"><div class="poster">${posterInner(c.name, c.logo)}</div><div style="flex:1;min-width:0"><h2>${esc(c.name)}</h2><div class="muted">${esc(c.group)}</div>
+    ${canResume ? `<div class="muted" style="margin-top:10px">Você parou em ${fmtTime(p.t)} de ${fmtTime(p.d)}</div>` : ''}
+    <div class="mbtns">
+      ${canResume ? `<button class="btn btn-primary" data-a="resume">▶ Continuar de ${fmtTime(p.t)}</button><button class="btn btn-ghost" data-a="start">Começar do início</button>` : `<button class="btn btn-primary" data-a="start">▶ Assistir</button>`}
+      <button class="btn btn-ghost" data-a="fav">${fav ? '★ Remover dos favoritos' : '☆ Favoritar'}</button>
+      <button class="btn btn-ghost" data-a="close">Fechar</button>
+    </div></div></div>`, true, a => {
+      if (a === 'resume') { closeModal(); openVod(i, { resumeAt: p.t }); }
+      if (a === 'start') { closeModal(); openVod(i, { resumeAt: 0 }); }
+      if (a === 'fav') { toggleFav(i); openMovie(i); }
+      if (a === 'close') closeModal();
+    });
+}
+
+/* Séries */
+const SR = makeSection('series', {
+  items: () => S.series, group: s => s.group, nameN: s => s.nameN,
+  isFav: s => S.favs.has(seriesFavKey(s)), allLabel: 'Todas', unit: 'séries',
+  cont: () => S.series.filter(s => s.eps.some(e => S.progress[S.channels[e.i].url])),
+  catsEl: '#serCats', titleEl: '#serTitle', countEl: '#serCount',
+  render: reset => SR.grid && SR.grid.set(SR.filtered, reset)
+});
+SR.grid = makeGrid($('#serScroll'), $('#serGrid'), {
+  card: (s, k, style) => `<div class="card" tabindex="0" data-k="${k}" style="${style}"><div class="poster">${posterInner(s.name, s.logo, (S.favs.has(seriesFavKey(s)) ? '<span class="fav-badge">★</span>' : '') + `<span class="ep-badge">${s.seasons.length > 1 ? s.seasons.length + ' temp.' : s.eps.length + ' ep.'}</span>`)}</div><div class="ctitle">${esc(s.name)}</div><div class="csub">${esc(s.group)}</div></div>`,
+  click: s => openSerie(s),
+  empty: () => !S.series.length ? '<div class="empty"><strong>Nenhuma série nesta lista</strong>A lista carregada não tem séries.</div>' : SR.cat === '__fav' && !SR.query ? '<div class="empty"><strong>Nenhuma série favorita</strong>Abra uma série e toque em "Favoritar".</div>' : '<div class="empty"><strong>Nenhuma série encontrada</strong>Tente outro termo ou categoria.</div>'
+});
+function lastWatched(s) {
+  let best = null;
+  s.eps.forEach((e, n) => { const p = S.progress[S.channels[e.i].url]; if (p && (!best || p.at > best.p.at)) best = { n, p }; });
+  return best;
+}
+function serieTarget(s) {
+  const lw = lastWatched(s);
+  if (!lw) return { n: 0, resume: 0, label: `▶ Assistir T${s.eps[0].season} E${s.eps[0].episode}` };
+  if (lw.p.done) { const n = Math.min(lw.n + 1, s.eps.length - 1); const e = s.eps[n]; return { n, resume: 0, label: n === lw.n ? '▶ Assistir de novo' : `▶ Próximo: T${e.season} E${e.episode}` }; }
+  const e = s.eps[lw.n]; return { n: lw.n, resume: lw.p.t, label: `▶ Continuar T${e.season} E${e.episode} (${fmtTime(lw.p.t)})` };
+}
+function openSerie(s, season) {
+  SR.open = s;
+  const t = serieTarget(s);
+  SR.season = season ?? s.eps[t.n].season;
+  const fav = S.favs.has(seriesFavKey(s));
+  const v = $('#v-serie');
+  v.innerHTML = `<div class="hero"><div class="hero-bg" id="heroBg"></div><div class="hero-in">
+      <div class="hero-poster"><div class="poster">${posterInner(s.name, s.logo)}</div></div>
+      <div style="min-width:0"><h1>${esc(s.name)}</h1><div class="info">${esc(s.group)} • ${s.seasons.length} temporada${s.seasons.length > 1 ? 's' : ''} • ${s.eps.length} episódio${s.eps.length > 1 ? 's' : ''}</div>
+      <div class="hero-actions"><button class="btn btn-primary" id="serPlay">${esc(t.label)}</button><button class="btn btn-ghost fav${fav ? ' on' : ''}" id="serFav">${fav ? '★ Favorita' : '☆ Favoritar'}</button></div></div>
+    </div></div>
+    <div class="seasons">${s.seasons.map(n => `<button class="season-btn${n === SR.season ? ' active' : ''}" data-s="${n}">Temporada ${n}</button>`).join('')}</div>
+    <div class="eps" id="epList"></div>`;
+  if (s.logo) $('#heroBg').style.backgroundImage = cssUrl(s.logo);
+  renderEps();
+  $('#serPlay').onclick = () => openVod(s.eps[t.n].i, { resumeAt: t.resume });
+  $('#serFav').onclick = () => { toggleSeriesFav(s); openSerie(s, SR.season); };
+  v.querySelectorAll('.season-btn').forEach(b => b.onclick = () => { SR.season = +b.dataset.s; v.querySelectorAll('.season-btn').forEach(x => x.classList.toggle('active', x === b)); renderEps(); });
+  if (S.view !== 'serie') go('serie'); else $('#viewTitle').textContent = s.name;
+}
+function renderEps() {
+  const s = SR.open; if (!s) return;
+  const lw = lastWatched(s);
+  $('#epList').innerHTML = s.eps.map((e, n) => {
+    if (e.season !== SR.season) return '';
+    const p = S.progress[S.channels[e.i].url];
+    const sub = p ? (p.done ? '' : `Parou em ${fmtTime(p.t)} de ${fmtTime(p.d)}`) : '';
+    const t = e.title && norm(e.title) !== norm(s.name) && !/^epis[oó]dio\s*\d+$/i.test(e.title) ? e.title : `Episódio ${e.episode}`;
+    return `<div class="ep${lw && lw.n === n ? ' last' : ''}" data-n="${n}"><div class="epn">${e.episode}</div><div class="ep-meta"><div class="ept">${esc(t)}</div>${sub ? `<div class="eps-sub">${esc(sub)}</div>` : ''}${p && !p.done ? `<div class="ep-bar"><i style="width:${p.t / p.d * 100}%"></i></div>` : ''}</div>${p && p.done ? '<span class="ep-done">✓ Assistido</span>' : ''}<svg width="22" height="22" viewBox="0 0 24 24" fill="currentColor" style="color:var(--muted)"><path d="M8 5v14l11-7z"/></svg></div>`;
+  }).join('');
+  $('#epList').onclick = e => {
+    const el = e.target.closest('.ep'); if (!el) return;
+    const ep = s.eps[+el.dataset.n], p = S.progress[S.channels[ep.i].url];
+    openVod(ep.i, { resumeAt: p && !p.done && settings.resume ? p.t : 0 });
+  };
+}
+
+/* ================= Player ================= */
+const player = $('#player'), video = (SB && SB.makeVideo) ? SB.makeVideo($('#video')) : $('#video');
+let hls = null, mts = null, loadTimer = null, token = 0, attempt = null, P = null;
+let reconnects = 0;
+
+function mountPlayer(where) {
+  if (where === 'live') { $('#liveSlot').appendChild(player); player.classList.remove('in-vod'); }
+  else { $('#vodSlot').appendChild(player); player.classList.add('in-vod'); }
+}
+function setPlayerMode({ live, name, hasNext }) {
+  player.classList.toggle('is-live', !!live);
+  player.classList.toggle('has-next', !!hasNext);
+  $('#ctrlName').textContent = live ? name : '';
+  $('#errNextBtn').textContent = live ? 'Próximo canal' : 'Próximo episódio';
+  $('#errNextBtn').classList.toggle('hidden', !live && !hasNext);
+  $('#seek').value = 0; $('#tCur').textContent = '0:00'; $('#tDur').textContent = '0:00';
+}
+function setIdle(on) { $('#idleOv').classList.toggle('hidden', !on); }
+function setLoading(on, txt) { $('#loadOv').classList.toggle('hidden', !on); if (txt) $('#loadTxt').textContent = txt; }
+function hideError() { $('#errOv').classList.add('hidden'); player.classList.remove('has-error'); }
+
+const ERR = {
+  network: ['Não foi possível conectar', 'O servidor da lista não respondeu. Se acontecer com todos os canais, aguarde alguns minutos antes de tentar de novo — tentar sem parar pode fazer o servidor bloquear sua conexão.'],
+  http401: ['Acesso negado (401)', 'O servidor pediu autenticação. Sua lista pode ter expirado ou o login está incorreto.'],
+  http403: ['Acesso negado (403)', 'O servidor recusou a conexão. Normalmente é <b>limite de telas atingido</b> (a mesma lista aberta em outro aparelho) ou assinatura vencida.'],
+  http404: ['Fora do ar (404)', 'Este link não existe mais no servidor. Provavelmente foi removido ou mudou de endereço.'],
+  http5xx: ['Servidor com problemas', 'O servidor está com falha no momento. Tente novamente em alguns minutos.'],
+  timeout: ['O servidor não respondeu', 'Demorou demais para conectar. Se acontecer com todos os canais, aguarde alguns minutos antes de tentar de novo — tentar sem parar pode fazer o servidor bloquear sua conexão.'],
+  media: ['Formato não suportado', 'O programa não conseguiu decodificar este vídeo (ex.: vídeo H.265/HEVC ou áudio AC3). Tente abrir o link no VLC.'],
+  generic: ['Indisponível', 'Não foi possível abrir. Pode estar <b>offline</b> ou usar um formato que o programa não reproduz. Tente outro ou abra o link no VLC.'],
+  notmedia: ['O servidor não entregou o vídeo', 'O link respondeu com uma página/mensagem em vez do vídeo. Normalmente é <b>limite de telas atingido</b> ou assinatura vencida. Feche outros aparelhos usando a mesma lista e tente de novo.'],
+  nolib: ['Bibliotecas não carregadas', 'Reinstale o programa: arquivos internos do player estão faltando.']
+};
+const PRIORITY = ['http401', 'http403', 'http404', 'http5xx', 'network', 'media', 'timeout', 'generic'];
+const pickReason = (a, b) => { if (!a) return b; const ia = PRIORITY.indexOf(a), ib = PRIORITY.indexOf(b); return (ib >= 0 && (ia < 0 || ib < ia)) ? b : a; };
+const httpReason = code => !code ? 'network' : (code === 401 || code === 403 || code === 404) ? 'http' + code : code >= 500 ? 'http5xx' : 'network';
+function showError(reason) {
+  const [t, m] = ERR[reason] || ERR.generic;
+  $('#errTitle').textContent = t; $('#errMsg').innerHTML = m;
+  setLoading(false); $('#tapOv').classList.add('hidden');
+  $('#errOv').classList.remove('hidden');
+  player.classList.remove('idle'); player.classList.add('has-error'); updatePlayIcon();
+}
+function destroyPlayer() {
+  clearTimeout(loadTimer); attempt = null;
+  if (hls) { try { hls.destroy(); } catch (e) {} hls = null; }
+  if (mts) { try { mts.pause(); mts.unload(); mts.detachMediaElement(); mts.destroy(); } catch (e) {} mts = null; }
+  try { video.pause(); } catch (e) {}
+  if (video.getAttribute('src')) { video.removeAttribute('src'); try { video.load(); } catch (e) {} }
+}
+function stopPlayback() { token++; destroyPlayer(); hideError(); setLoading(false); $('#tapOv').classList.add('hidden'); setIdle(true); L.current = -1; P = null; }
+
+function buildAttempts(url, live) {
+  if (SB && SB.native) return [{ m: 'native', u: url }];
+  const path = url.split(/[?#]/)[0].toLowerCase();
+  const canHls = !!(window.Hls && Hls.isSupported());
+  const nativeHls = !!video.canPlayType('application/vnd.apple.mpegurl');
+  const canTs = !!(window.mpegts && mpegts.getFeatureList().mseLivePlayback);
+  const A = [];
+  const add = (m, u = url, type) => { if (!A.some(a => a.m === m && a.u === u)) A.push({ m, u, type }); };
+  if (/\.m3u8?$/.test(path) || path.includes('m3u8')) { if (canHls) add('hls'); if (nativeHls) add('native'); if (canTs) add('mpegts'); }
+  else if (VOD_EXT.test(path) || /\.(mp3|aac|ogg|oga)$/.test(path)) add('native');
+  else if (/\.flv$/.test(path)) { if (canTs) add('mpegts', url, 'flv'); add('native'); }
+  else if (/\.ts$/.test(path)) {
+    if (canTs) add('mpegts');
+    const alt = url.replace(/\.ts(?=($|[?#]))/i, '.m3u8');
+    if (canHls) add('hls', alt); if (nativeHls) add('native', alt);
+    add('native');
+  } else { if (canTs) add('mpegts'); if (canHls) add('hls'); add('native'); }
+  if (SB && SB.proxyPort) {
+    const px = u => `http://127.0.0.1:${SB.proxyPort}/p?u=${encodeURIComponent(u)}`;
+    A.slice().forEach(a => { if (a.m !== 'native' || A.length === 1 || !live) A.push({ m: a.m, u: px(a.u), type: a.type }); });
+  }
+  return A;
+}
+/* Usa o mesmo site do link da lista para os vídeos (como o IPTV Smarters faz) */
+function streamUrl(u) {
+  if (settings.useListHost === false) return u;
+  const rec = S.meta; if (!rec || !rec.url) return u;
+  const x = xtreamInfo(rec.url); if (!x) return u;
+  try {
+    const su = new URL(u), base = new URL(x.base);
+    if (su.origin === base.origin) return u;
+    const parts = su.pathname.split('/').filter(Boolean).map(decodeURIComponent);
+    // Formatos Xtream: /live|movie|series/USER/PASS/ID.ext  ou  /USER/PASS/ID.ext
+    const i = parts.indexOf(x.user);
+    if (i < 0 || parts[i + 1] !== x.pass) return u;
+    return base.origin + su.pathname + su.search;
+  } catch (e) { return u; }
+}
+const txUrl = (u, ss, v) => `http://127.0.0.1:${SB.proxyPort}/t?u=${encodeURIComponent(u)}&ss=${Math.floor(ss || 0)}&v=${v || 'copy'}`;
+async function startPlayback(url) {
+  url = streamUrl(url);
+  const my = ++token, live = !!(P && P.live);
+  destroyPlayer(); hideError(); setIdle(false); $('#tapOv').classList.add('hidden');
+  if (P) P.tx = null;
+  setLoading(true, live ? 'Carregando canal...' : 'Carregando...');
+  if (!window.Hls && !window.mpegts && !VOD_EXT.test(url.split('?')[0].toLowerCase())) { showError('nolib'); return; }
+  attemptLog = [];
+  let list = buildAttempts(url, live);
+  if (live) { LB.stalls = []; LB.filling = false; LB.target = +settings.liveBuffer || 15; }
+  if (live && SB && SB.hasFFmpeg && SB.proxyPort && (settings.liveMode === 'ffmpeg' || stableSet.has(url))) list = [{ m: 'tx', u: url, v: 'copy' }].concat(list);
+  // Filmes e séries: testa antes (servidor + formato) e converte se precisar
+  if (!live && SB && SB.probe) {
+    const pr = await SB.probe(url);
+    if (my !== token) return;
+    if (P) P.probe = pr;
+    attemptLog.push('teste prévio -> ' + (pr.ok ? `ok status ${pr.status} formato ${pr.container}${pr.audioBad ? ' (áudio AC3/DTS)' : ''}${pr.hevc ? ' (HEVC)' : ''}` : `falhou status ${pr.status || '-'} ${pr.error || ''}`));
+    if (!pr.ok) {
+      if (pr.status === 401 || pr.status === 403 || pr.status === 404) { showError('http' + pr.status); return; }
+      if (pr.status >= 500) { showError('http5xx'); return; }
+      if (!pr.status && /ENOTFOUND|ECONNREFUSED|TIMEOUT|ETIMEDOUT|ECONNRESET/.test(pr.error || '')) { showError('network'); return; }
+    } else if (pr.container === 'text') { showError('notmedia'); return; }
+    if (SB.hasFFmpeg && SB.proxyPort) {
+      const vmode = (pr.ok && (pr.container === 'avi' || (pr.container !== 'mp4' && pr.container !== 'mkv' && !pr.avc && !pr.hevc && pr.container !== 'ts' && pr.container !== 'unknown'))) ? 'x264' : 'copy';
+      const tx = { m: 'tx', u: url, v: vmode };
+      if (pr.ok && (pr.audioBad || pr.container === 'avi')) list = [tx];       // formato que o player não toca: converte direto
+      else list = list.concat([tx, { m: 'tx', u: url, v: 'x264' }]);           // último recurso
+    }
+  }
+  let idx = 0, reason = null, usedProxy = false;
+  const next = r => {
+    if (my !== token) return;
+    if (r) reason = pickReason(reason, r);
+    // Falha de conexão / recusa do servidor: não insiste com outros métodos (evita bloqueio do IP pelo servidor)
+    if (r && (r === 'timeout' || r.startsWith('http') || (r === 'network' && usedProxy))) { destroyPlayer(); showError(r); return; }
+    if (r === 'network' && !usedProxy) { const k = list.findIndex((a, n) => n >= idx && String(a.u).startsWith('http://127.0.0.1')); if (k < 0) { destroyPlayer(); showError(r); return; } idx = k; }
+    if (idx < list.length && String(list[idx].u).startsWith('http://127.0.0.1')) usedProxy = true;
+    if (idx >= list.length) { destroyPlayer(); showError(reason || 'generic'); return; }
+    if (idx > 0) setLoading(true, list[idx].m === 'tx' ? 'Convertendo formato para o player...' : 'Tentando outro método...');
+    if (idx === 0 && list[0].m === 'tx') setLoading(true, 'Convertendo áudio para o player...');
+    runAttempt(list[idx++], my, next, live);
+  };
+  next();
+}
+let attemptLog = [];
+function runAttempt(a, my, onFail, live) {
+  destroyPlayer();
+  const st = { m: a.m, ok: false, done: false };
+  const label = a.m + (String(a.u).startsWith('http://127.0.0.1') ? ' (modo player)' : '') + (a.v ? ' ' + a.v : '');
+  const fail = r => { if (st.done || my !== token) return; st.done = true; attemptLog.push(label + ' -> ' + r); if (st.ok) { destroyPlayer(); showError(r); } else onFail(r); };
+  st.fail = fail; attempt = st;
+  loadTimer = setTimeout(() => fail('timeout'), (settings.timeout || 12) * 1000 * (live ? 1 : a.m === 'tx' ? 3 : 1.6));
+  try {
+    if (a.m === 'hls') {
+      hls = new Hls({ enableWorker: true, backBufferLength: live ? 30 : 90, liveSyncDurationCount: 4, maxBufferLength: 40, manifestLoadingMaxRetry: 1, levelLoadingMaxRetry: 2, fragLoadingMaxRetry: 3 });
+      let recovered = false;
+      hls.on(Hls.Events.ERROR, (ev, d) => {
+        if (!d.fatal) return;
+        if (d.type === Hls.ErrorTypes.MEDIA_ERROR && !recovered) { recovered = true; try { hls.recoverMediaError(); } catch (e) {} return; }
+        fail(d.type === Hls.ErrorTypes.NETWORK_ERROR ? httpReason(d.response && d.response.code) : 'media');
+      });
+      hls.on(Hls.Events.MANIFEST_PARSED, () => tryPlay(my));
+      hls.loadSource(a.u); hls.attachMedia(video);
+    } else if (a.m === 'mpegts') {
+      mts = mpegts.createPlayer({ type: a.type || 'mpegts', isLive: live, url: a.u }, { enableWorker: true, lazyLoad: !live, enableStashBuffer: true, stashInitialSize: 512 * 1024, liveBufferLatencyChasing: false, autoCleanupSourceBuffer: true, autoCleanupMaxBackwardDuration: 60, autoCleanupMinBackwardDuration: 30 });
+      mts.on(mpegts.Events.ERROR, (type, detail, info) => { const code = info && info.code; fail(type === mpegts.ErrorTypes.NETWORK_ERROR ? httpReason(code > 0 ? code : 0) : 'media'); });
+      mts.attachMediaElement(video); mts.load(); tryPlay(my);
+    } else if (a.m === 'tx') {
+      const ss = (P && P.resumeAt) || 0; if (P) P.resumeAt = 0;
+      P.tx = { offset: ss, duration: 0, u: a.u, v: a.v };
+      if (SB.duration) SB.duration(a.u).then(d => { if (P && P.tx && P.tx.u === a.u) P.tx.duration = d; });
+      video.src = txUrl(a.u, ss, a.v); video.load(); tryPlay(my);
+    } else { if (P) P.tx = null; video.src = a.u; video.load(); tryPlay(my); }
+  } catch (e) { fail('media'); }
+}
+function tryPlay(my) {
+  const p = video.play();
+  if (p && p.catch) p.catch(err => { if (my !== token) return; if (err && err.name === 'NotAllowedError') { clearTimeout(loadTimer); setLoading(false); $('#tapOv').classList.remove('hidden'); } });
+}
+$('#tapOv').addEventListener('click', () => { $('#tapOv').classList.add('hidden'); video.play().catch(() => {}); });
+
+video.addEventListener('loadedmetadata', () => {
+  if (P && !P.live && !P.tx && P.resumeAt > 5 && isFinite(video.duration) && P.resumeAt < video.duration - 15) { try { video.currentTime = P.resumeAt; } catch (e) {} }
+  if (P && !P.tx) P.resumeAt = 0;
+});
+/* TV ao vivo: quando travar, junta alguns segundos de vídeo antes de continuar */
+const LB = { stalls: [], filling: false, target: 4 };
+const stableSet = new Set();
+function bufferedAhead() { const b = video.buffered, t = video.currentTime; for (let i = 0; i < b.length; i++) if (b.start(i) <= t + 0.5 && b.end(i) > t) return b.end(i) - t; return 0; }
+function liveStall() {
+  if (SB && SB.native) return;   // no Android o próprio player segura o buffer
+  if (!P || !P.live || !attempt || !attempt.ok || LB.filling) return;
+  const now = Date.now(); LB.stalls = LB.stalls.filter(t => now - t < 45000); LB.stalls.push(now);
+  const url = S.channels[P.i].url;
+  if (settings.liveMode === 'auto' && !P.tx && LB.stalls.length >= 4 && SB && SB.hasFFmpeg && SB.proxyPort) {
+    LB.stalls = []; stableSet.add(url);
+    toast('Canal instável: ativando modo estável...', 3500);
+    const my = token;
+    runAttempt({ m: 'tx', u: url, v: 'copy' }, my, r => { if (my === token) { stableSet.delete(url); startPlayback(url); } }, true);
+    setLoading(true, 'Ativando modo estável...');
+    return;
+  }
+  if (LB.stalls.length >= 2) LB.target = Math.min(Math.max(45, +settings.liveBuffer || 15), LB.target * 1.5);
+  fillBuffer();
+}
+function fillBuffer() {
+  LB.filling = true; video.pause();
+  const my = token, t0 = Date.now();
+  setLoading(true, 'Carregando...');
+  const iv = setInterval(() => {
+    if (my !== token || !P || !P.live) { clearInterval(iv); LB.filling = false; return; }
+    const a = bufferedAhead();
+    $('#loadTxt').textContent = `Carregando... ${Math.min(99, Math.round(a / LB.target * 100))}%`;
+    if (a >= LB.target || Date.now() - t0 > (LB.target + 15) * 1000) { clearInterval(iv); LB.filling = false; setLoading(false); video.play().catch(() => {}); }
+  }, 250);
+}
+
+/* Se o filme tocar sem som (áudio em formato não suportado), converte na hora */
+let audioCheck;
+video.addEventListener('playing', () => {
+  clearTimeout(audioCheck);
+  if (!P || P.live || P.tx || !SB || !SB.hasFFmpeg || !SB.proxyPort) return;
+  const my = token, i = P.i;
+  audioCheck = setTimeout(() => {
+    if (my !== token || !P || P.i !== i || P.tx || video.paused) return;
+    if (video.webkitAudioDecodedByteCount === 0 && video.webkitVideoDecodedByteCount > 0) {
+      toast('Convertendo o áudio deste vídeo...');
+      P.resumeAt = video.currentTime;
+      runAttempt({ m: 'tx', u: S.channels[i].url, v: 'copy' }, my, r => { destroyPlayer(); showError(r); }, false);
+      setLoading(true, 'Convertendo áudio para o player...');
+    }
+  }, 4000);
+});
+video.addEventListener('playing', () => { clearTimeout(loadTimer); setLoading(false); hideError(); if (attempt) attempt.ok = true; updatePlayIcon(); armIdle(); setTimeout(() => { if (!video.paused) reconnects = 0; }, 15000); });
+video.addEventListener('waiting', () => { if (attempt && attempt.ok) { setLoading(true, 'Carregando...'); if (P && P.live) liveStall(); } });
+video.addEventListener('canplay', () => { if (!video.paused) setLoading(false); });
+video.addEventListener('play', updatePlayIcon);
+video.addEventListener('pause', () => { updatePlayIcon(); player.classList.remove('idle'); $('#vod').classList.remove('idle'); saveProgress(); });
+video.addEventListener('error', () => {
+  if (!attempt || (attempt.m !== 'native' && attempt.m !== 'tx') || !video.getAttribute('src')) return;
+  if (video.error && video.error.reason) { attempt.fail(video.error.reason); return; }
+  const code = video.error && video.error.code;
+  attempt.fail(code === 2 ? 'network' : code === 3 ? 'media' : 'generic');
+});
+video.addEventListener('ended', () => {
+  if (!P) return;
+  if (P.live) {
+    if (reconnects++ >= 3) { showError('network'); return; }
+    setLoading(true, 'Reconectando...');
+    const i = P.i; setTimeout(() => { if (P && P.i === i) startPlayback(S.channels[i].url); }, 2000 * reconnects);
+    return;
+  }
+  saveProgress(true);
+  const nx = nextEpisode();
+  if (nx != null && settings.autoNext) { toast('▶ Próximo episódio...'); setTimeout(() => { if (!$('#vod').classList.contains('hidden')) openVod(nx, { resumeAt: 0 }); }, 1800); }
+});
+const curT = () => P && P.tx ? P.tx.offset + video.currentTime : video.currentTime;
+const durT = () => P && P.tx ? (P.tx.duration || NaN) : video.duration;
+function seekTo(t) {
+  if (!P || P.live) return;
+  const d = durT(); if (isFinite(d)) t = Math.max(0, Math.min(d - 2, t)); else t = Math.max(0, t);
+  if (P.tx) { const my = token; P.tx.offset = t; setLoading(true, 'Carregando...'); video.src = txUrl(P.tx.u, t, P.tx.v); video.load(); tryPlay(my); }
+  else video.currentTime = t;
+}
+let lastSave = 0;
+video.addEventListener('timeupdate', () => {
+  if (!P || P.live) return;
+  const d = durT(), ct = curT();
+  if (isFinite(d) && d > 0) { if (!seeking) $('#seek').value = Math.round(ct / d * 1000); $('#tDur').textContent = fmtTime(d); }
+  $('#tCur').textContent = fmtTime(ct);
+  if (Date.now() - lastSave > 5000) { lastSave = Date.now(); saveProgress(); }
+});
+function saveProgress(ended) {
+  if (!P || P.live || !settings.resume) return;
+  const d = durT(); if (!isFinite(d) || d < 60) return;
+  const t = curT(); if (!ended && t < 5) return;
+  const c = S.channels[P.i]; if (!c) return;
+  const done = ended || t > d * 0.93;
+  S.progress[c.url] = { t: done ? 0 : t, d, done, at: Date.now() };
+  const keys = Object.keys(S.progress);
+  if (keys.length > 600) keys.sort((a, b) => S.progress[a].at - S.progress[b].at).slice(0, keys.length - 600).forEach(k => delete S.progress[k]);
+  LS.set(K.PROG, S.progress);
+}
+
+/* Filme / episódio em tela própria */
+function nextEpisode() {
+  if (!P || P.live) return null;
+  const info = S.epInfo.get(P.i); if (!info) return null;
+  const s = S.seriesByKey.get(info.key); const e = s && s.eps[info.n + 1];
+  return e ? e.i : null;
+}
+function openVod(i, { resumeAt = 0 } = {}) {
+  const c = S.channels[i]; if (!c) return;
+  if (P && !P.live) saveProgress();
+  const info = S.epInfo.get(i);
+  let title = c.name, sub = c.group;
+  if (info) { const s = S.seriesByKey.get(info.key), e = s.eps[info.n]; title = s.name; sub = `Temporada ${e.season} • Episódio ${e.episode}` + (e.title && norm(e.title) !== norm(s.name) && !/^epis/i.test(e.title) ? ` — ${e.title}` : ''); }
+  $('#vodTitle').textContent = title; $('#vodSub').textContent = sub;
+  $('#vod').classList.remove('hidden');
+  mountPlayer('vod');
+  P = { i, live: false, resumeAt: settings.resume ? resumeAt : 0 };
+  setPlayerMode({ live: false, name: title, hasNext: nextEpisode() != null });
+  startPlayback(c.url);
+  armIdle();
+}
+function closeVod() {
+  saveProgress();
+  token++; destroyPlayer(); hideError(); setLoading(false);
+  $('#vod').classList.add('hidden');
+  if (document.fullscreenElement) document.exitFullscreen().catch(() => {});
+  P = null;
+  mountPlayer('live'); setIdle(true); setPlayerMode({ live: true, name: '' });
+  if (S.view === 'serie' && SR.open) openSerie(SR.open, SR.season);
+  if (S.view === 'movies') M.grid.render();
+  if (S.view === 'home') renderContinue();
+}
+$('#vodBack').addEventListener('click', closeVod);
+$('#nextEpBtn').addEventListener('click', () => { const nx = nextEpisode(); if (nx != null) { saveProgress(); openVod(nx, { resumeAt: 0 }); } });
+
+/* Erros */
+$('#errNextBtn').addEventListener('click', () => { if (P && P.live) stepLive(1); else $('#nextEpBtn').click(); });
+$('#retryBtn').addEventListener('click', () => { if (P) { P.resumeAt = P.live ? 0 : (P.tx ? curT() : (S.progress[S.channels[P.i].url] || {}).t || 0); startPlayback(S.channels[P.i].url); } });
+$('#diagBtn').addEventListener('click', async () => {
+  if (!P || !SB || !SB.diagnose) return;
+  const c = S.channels[P.i]; const b = $('#diagBtn');
+  b.disabled = true; b.textContent = 'Testando... (até 1 min)';
+  const x = S.meta && S.meta.url ? xtreamInfo(S.meta.url) : null;
+  const pick = arr => arr.length ? S.channels[arr[Math.floor(arr.length / 2)]].url : null;
+  const samples = [pick(S.liveIdx), pick(S.movieIdx), S.series[0] ? S.channels[S.series[0].eps[0].i].url : null].filter(u => u && u !== c.url);
+  try {
+    const r = await SB.diagnose({ url: streamUrl(c.url), kind: c.kind, name: c.name, attempts: attemptLog.slice(), version: VERSION, samples, secrets: x ? [x.user, x.pass] : [] });
+    if (r.ok) toast('✓ Diagnóstico salvo na Área de Trabalho: REAL-IPTV-diagnostico.txt', 6000); else toast('Não foi possível salvar o diagnóstico: ' + r.error, 6000);
+  } catch (e) { toast('Erro ao gerar diagnóstico'); }
+  b.disabled = false; b.textContent = 'Gerar diagnóstico';
+});
+$('#copyBtn').addEventListener('click', async () => {
+  if (!P) return; const url = S.channels[P.i].url;
+  try { await navigator.clipboard.writeText(url); toast('Link copiado! Cole no VLC para testar.'); } catch (e) { toast('Não foi possível copiar'); }
+});
+
+/* Controles */
+let seeking = false;
+function updatePlayIcon() { $('#playBtn').innerHTML = video.paused ? ICON.play : ICON.pause; }
+function updateVolIcon() { $('#muteBtn').innerHTML = (video.muted || video.volume === 0) ? ICON.mute : ICON.vol; $('#volume').value = video.muted ? 0 : video.volume; }
+function togglePlay() { if (!P) return; if (LB.filling) return; if (video.paused) video.play().catch(() => {}); else video.pause(); }
+function seekBy(s) { if (!P || P.live) return; seekTo(curT() + s); armIdle(); }
+$('#playBtn').addEventListener('click', togglePlay);
+video.addEventListener('click', togglePlay);
+$('#rewBtn').addEventListener('click', () => seekBy(-10));
+$('#fwdBtn').addEventListener('click', () => seekBy(10));
+$('#seek').addEventListener('input', () => { seeking = true; if (isFinite(durT())) $('#tCur').textContent = fmtTime($('#seek').value / 1000 * durT()); });
+$('#seek').addEventListener('change', () => { if (isFinite(durT())) seekTo($('#seek').value / 1000 * durT()); seeking = false; });
+$('#muteBtn').addEventListener('click', () => { video.muted = !video.muted; if (!video.muted && video.volume === 0) video.volume = 0.5; LS.set(K.MUTED, video.muted); updateVolIcon(); });
+$('#volume').addEventListener('input', e => { video.volume = +e.target.value; video.muted = video.volume === 0; LS.set(K.VOL, video.volume); LS.set(K.MUTED, video.muted); updateVolIcon(); });
+const fsEl = () => (SB && SB.native) ? $('.pfs') : (document.fullscreenElement || document.webkitFullscreenElement);
+function toggleFs() {
+  if (SB && SB.native) { const t = $('#vod').classList.contains('hidden') ? player : $('#vod'); const on = !fsEl(); $$('.pfs').forEach(x => x.classList.remove('pfs')); if (on) t.classList.add('pfs'); if (SB.setFullscreen) SB.setFullscreen(on); if (SB.setResize) SB.setResize(on ? (settings.fsFit || 'zoom') : 'fit'); $('#fitBtn').classList.toggle('hidden', !on); updateFsIcon(); armIdle(); return; }
+  if (fsEl()) { (document.exitFullscreen || document.webkitExitFullscreen).call(document); return; }
+  const target = $('#vod').classList.contains('hidden') ? player : $('#vod');
+  if (target.requestFullscreen) target.requestFullscreen().catch(() => {}); else if (target.webkitRequestFullscreen) target.webkitRequestFullscreen();
+}
+function updateFsIcon() { $('#fsBtn').innerHTML = fsEl() ? ICON.fsExit : ICON.fs; }
+$('#fsBtn').addEventListener('click', toggleFs);
+const FITS = [['zoom', 'Preencher a tela toda'], ['fit', 'Imagem inteira (com bordas)'], ['fill', 'Esticar']];
+$('#fitBtn').addEventListener('click', () => {
+  const k = (FITS.findIndex(f => f[0] === (settings.fsFit || 'zoom')) + 1) % FITS.length;
+  settings.fsFit = FITS[k][0]; saveSettings(); if (SB && SB.setResize) SB.setResize(settings.fsFit); toast(FITS[k][1]); armIdle();
+});
+video.addEventListener('dblclick', toggleFs);
+document.addEventListener('fullscreenchange', updateFsIcon);
+if (document.pictureInPictureEnabled) {
+  $('#pipBtn').classList.remove('hidden');
+  $('#pipBtn').addEventListener('click', async () => { try { if (document.pictureInPictureElement) await document.exitPictureInPicture(); else await video.requestPictureInPicture(); } catch (e) { toast('Janela flutuante indisponível aqui'); } });
+}
+let idleTimer;
+function armIdle() {
+  player.classList.remove('idle'); $('#vod').classList.remove('idle'); clearTimeout(idleTimer);
+  idleTimer = setTimeout(() => { if (!video.paused && $('#errOv').classList.contains('hidden')) { player.classList.add('idle'); $('#vod').classList.add('idle'); } }, 3000);
+}
+['mousemove', 'touchstart'].forEach(ev => { player.addEventListener(ev, armIdle, { passive: true }); $('#vod').addEventListener(ev, armIdle, { passive: true }); });
+
+/* Teclado */
+document.addEventListener('keydown', e => {
+  if ($('#app').classList.contains('hidden')) return;
+  const tag = (e.target.tagName || '').toLowerCase();
+  if (tag === 'input' || tag === 'textarea' || tag === 'select') { if (e.key === 'Escape') e.target.blur(); return; }
+  if (e.key === 'Escape' || e.key === 'Backspace') { if (fsEl() && !(SB && SB.native)) return; e.preventDefault(); back(); return; }
+  if (!$('#modal').classList.contains('hidden')) return;
+  const inVod = !$('#vod').classList.contains('hidden'), inLive = S.view === 'live';
+  switch (e.key) {
+    case ' ': case 'k': if (inVod || inLive) { e.preventDefault(); togglePlay(); } break;
+    case 'f': case 'F': if (inVod || inLive) toggleFs(); break;
+    case 'm': case 'M': if (inVod || inLive) $('#muteBtn').click(); break;
+    case 'ArrowUp': if (inLive && !inVod) { e.preventDefault(); stepLive(-1); } break;
+    case 'ArrowDown': if (inLive && !inVod) { e.preventDefault(); stepLive(1); } break;
+    case 'ArrowLeft': if (inVod) { e.preventDefault(); seekBy(-10); } break;
+    case 'ArrowRight': if (inVod) { e.preventDefault(); seekBy(10); } break;
+    case '/': if (SEARCHABLE[S.view]) { e.preventDefault(); $('#search').focus(); } break;
+  }
+});
+
+/* ================= Modal ================= */
+let modalHandler = null;
+function openModal(html, wide, handler) {
+  $('#modalBox').className = 'modal' + (wide ? ' wide' : '');
+  $('#modalBox').innerHTML = html; modalHandler = handler;
+  $('#modal').classList.remove('hidden');
+  const f = $('#modalBox input'); if (f) setTimeout(() => f.focus(), 50);
+}
+function closeModal() { $('#modal').classList.add('hidden'); modalHandler = null; }
+$('#modal').addEventListener('click', e => { if (e.target.id === 'modal') { closeModal(); return; } const b = e.target.closest('[data-a]'); if (b && modalHandler) modalHandler(b.dataset.a, $('#modalBox')); });
+function confirmBox(title, msg, okLabel, danger) {
+  return new Promise(res => {
+    openModal(`<h3>${esc(title)}</h3><p>${msg}</p><div class="mbtns"><button class="btn ${danger ? 'btn-danger' : 'btn-primary'}" data-a="ok">${esc(okLabel)}</button><button class="btn btn-ghost" data-a="no">Cancelar</button></div>`, false, a => { closeModal(); res(a === 'ok'); });
+  });
+}
+
+/* ================= Listas ================= */
+const hostOf = u => { try { return new URL(u).hostname; } catch (e) { return 'link'; } };
+async function fetchPlaylist(url) {
+  if (SB && SB.fetchText) {
+    const r = await SB.fetchText(url);
+    if (r.ok) return r.text;
+    const st = r.status; let msg;
+    if (st === 401 || st === 403) msg = `O servidor <b>recusou o acesso (erro ${st})</b>. Confira usuário e senha do link e se a sua assinatura está ativa.`;
+    else if (st === 404) msg = 'O servidor diz que essa lista <b>não existe (erro 404)</b>. Confira se o link está completo.';
+    else if (st) msg = `O servidor da lista respondeu com erro <b>${st}</b>. Tente de novo em alguns minutos.`;
+    else if (/ENOTFOUND|EAI_AGAIN/.test(r.error || '')) msg = 'O endereço do servidor da lista <b>não foi encontrado na internet</b>. O link pode estar desatualizado ou o endereço está fora do ar. Peça ao fornecedor da lista o link atualizado.';
+    else msg = 'Não foi possível conectar ao servidor da lista. Confira sua internet e se o link está completo e correto.';
+    throw new Error(msg + (r.error ? `<br><small style="opacity:.7">Detalhe técnico: ${esc(r.error)}</small>` : ''));
+  }
+  let res;
+  try { res = await fetch(url, { cache: 'no-store' }); } catch (e) { throw new Error('Não foi possível baixar a lista por este link.'); }
+  if (!res.ok) throw new Error(`O servidor da lista respondeu com erro <b>${res.status}</b>.`);
+  return await res.text();
+}
+function checkText(text, url) {
+  const list = parseM3U(text, url || null);
+  if (!list.length && url && /#EXT-X-/i.test(text)) return [{ id: 0, name: 'Stream', nameN: 'stream', logo: '', group: 'Stream direto', url, type: '' }];
+  if (!list.length) {
+    if (/^\s*[{[]/.test(text)) throw new Error('O link respondeu, mas não com uma lista M3U. Em links <b>get.php</b>, confira se no final tem <b>&type=m3u_plus</b>.');
+    throw new Error('Nenhum canal encontrado. Confira se é uma lista M3U válida (com linhas <b>#EXTINF</b> e links).');
+  }
+  return list;
+}
+async function addList(text, meta) {
+  const parsed = checkText(text, meta.url);
+  const id = 'l' + Date.now().toString(36);
+  const rec = { id, name: meta.name, source: meta.source, url: meta.url || null, file: meta.file || null, savedAt: Date.now() };
+  await putText(id, text);
+  S.lists.push(rec); S.activeId = id; saveLists();
+  applyList(rec, parsed);
+  S.stack = []; showApp(); go('home', false); renderHome();
+  const c = rec.counts; toast(`Lista carregada: ${fmt(c.live)} canais, ${fmt(c.movies)} filmes, ${fmt(c.series)} séries`, 4000);
+}
+function applyList(rec, parsed) {
+  stopPlayback();
+  S.meta = rec; S.account = null;
+  rec.counts = buildLibrary(parsed); saveLists();
+  S.epgSrc = parsed.epgUrl || ''; EPG.data = null; EPG.byName = {}; setTimeout(() => loadEpg(false), 1200);
+  $('#homeBg').dataset.for = '';
+  loadAccount();
+}
+async function activateList(id, silent) {
+  const rec = S.lists.find(l => l.id === id); if (!rec) return false;
+  const text = await getText(id);
+  if (!text) { toast('Não encontrei o conteúdo dessa lista salvo. Atualize ou adicione de novo.', 4000); return false; }
+  try { applyList(rec, checkText(text, rec.url)); } catch (e) { toast('Essa lista salva está com problema.'); return false; }
+  S.activeId = id; saveLists();
+  if (!silent) toast(`Usando a lista "${rec.name}"`);
+  return true;
+}
+async function refreshList(rec, quiet) {
+  if (!rec.url) { if (!quiet) toast('Essa lista veio de um arquivo. Para atualizar, adicione o arquivo novo.', 4000); return false; }
+  if (!quiet) toast('Atualizando lista...', 8000);
+  try {
+    const text = await fetchPlaylist(rec.url); checkText(text, rec.url);
+    await putText(rec.id, text); rec.savedAt = Date.now(); saveLists();
+    return true;
+  } catch (e) { if (!quiet) toast('Não foi possível atualizar: ' + String(e.message).replace(/<[^>]+>/g, ''), 6000); return false; }
+}
+async function refreshActive(show) {
+  const rec = S.meta; if (!rec) return;
+  if (!rec.url) { await activateList(rec.id, true); renderHome(); toast('Lista recarregada'); return; }
+  if (await refreshList(rec, !show)) { await activateList(rec.id, true); if (S.view === 'home') renderHome(); toast('✓ Lista atualizada'); }
+}
+function renderLists() {
+  $('#listsPage').innerHTML = `<div class="page-head"><h2>Minhas listas</h2><button class="btn btn-primary" id="addListBtn">+ Adicionar lista</button></div>
+  ${S.lists.map(l => { const c = l.counts || {}; const act = l.id === S.activeId;
+    return `<div class="lcard${act ? ' active' : ''}"><div class="lic">${ICON.list}</div><div class="linfo"><div class="lname">${esc(l.name)} ${act ? '<span class="badge">EM USO</span>' : ''}</div>
+      <div class="lsub">${l.source === 'url' ? 'Link: ' + esc(hostOf(l.url)) : 'Arquivo: ' + esc(l.file || '')} • atualizada em ${esc(fmtDate(l.savedAt))}</div>
+      <div class="lsub">${c.live != null ? `${fmt(c.live)} canais • ${fmt(c.movies)} filmes • ${fmt(c.series)} séries` : 'Ainda não aberta'}</div></div>
+      <div class="lactions">${act ? '' : `<button class="btn btn-primary btn-sm" data-use="${l.id}">Usar esta lista</button>`}${l.url ? `<button class="btn btn-ghost btn-sm" data-ref="${l.id}">Atualizar</button>` : ''}<button class="btn btn-ghost btn-sm" data-ren="${l.id}">Renomear</button><button class="btn btn-danger btn-sm" data-del="${l.id}">Remover</button></div></div>`; }).join('')}
+  ${!S.lists.length ? '<div class="empty"><strong>Nenhuma lista salva</strong>Adicione sua primeira lista.</div>' : ''}`;
+  $('#addListBtn').onclick = () => showSetup();
+  $('#listsPage').onclick = async e => {
+    const b = e.target.closest('button'); if (!b) return;
+    if (b.dataset.use) { if (await activateList(b.dataset.use)) { S.stack = []; go('home', false); } }
+    if (b.dataset.ref) { const rec = S.lists.find(l => l.id === b.dataset.ref); b.disabled = true; b.textContent = 'Atualizando...'; if (await refreshList(rec)) { if (rec.id === S.activeId) await activateList(rec.id, true); toast('✓ Lista atualizada'); } renderLists(); }
+    if (b.dataset.ren) {
+      const rec = S.lists.find(l => l.id === b.dataset.ren);
+      openModal(`<h3>Renomear lista</h3><p>Escolha um nome fácil de reconhecer.</p><input class="input" id="renInput" value="${esc(rec.name)}" maxlength="60"><div class="mbtns" style="margin-top:14px"><button class="btn btn-primary" data-a="ok">Salvar</button><button class="btn btn-ghost" data-a="no">Cancelar</button></div>`, false, a => {
+        if (a === 'ok') { const v = $('#renInput').value.trim(); if (v) { rec.name = v; saveLists(); } }
+        closeModal(); renderLists();
+      });
+    }
+    if (b.dataset.del) {
+      const rec = S.lists.find(l => l.id === b.dataset.del);
+      if (!await confirmBox('Remover lista?', `A lista <b>${esc(rec.name)}</b> será apagada deste computador.`, 'Remover', true)) return;
+      S.lists = S.lists.filter(l => l.id !== rec.id); await delText(rec.id);
+      if (S.activeId === rec.id) {
+        S.activeId = null; saveLists();
+        if (S.lists.length) await activateList(S.lists[0].id, true);
+        else { S.meta = null; stopPlayback(); buildLibrary([]); saveLists(); showSetup(); return; }
+      }
+      saveLists(); renderLists();
+    }
+  };
+}
+
+/* ================= Conta (painel Xtream) ================= */
+function xtreamInfo(url) {
+  try { const u = new URL(url); const user = u.searchParams.get('username'), pass = u.searchParams.get('password'); if (!user || !pass) return null; return { base: u.origin, user, pass }; } catch (e) { return null; }
+}
+async function loadAccount() {
+  const rec = S.meta; if (!rec || !rec.url || !SB || !SB.fetchText) return;
+  const x = xtreamInfo(rec.url); if (!x) return;
+  const id = rec.id;
+  try {
+    const r = await SB.fetchText(`${x.base}/player_api.php?username=${encodeURIComponent(x.user)}&password=${encodeURIComponent(x.pass)}`);
+    if (!r.ok || S.meta !== rec) return;
+    const j = JSON.parse(r.text); const u = j.user_info || {};
+    if (!u || u.auth === 0 || u.auth === '0') { S.account = { ok: false }; return; }
+    S.account = { ok: true, user: u.username, status: u.status, exp: u.exp_date && +u.exp_date ? +u.exp_date * 1000 : null, created: u.created_at ? +u.created_at * 1000 : null, active: u.active_cons, max: u.max_connections, trial: u.is_trial === '1' || u.is_trial === 1, server: (j.server_info || {}).url || x.base.replace(/^https?:\/\//, '') };
+    if (S.activeId === id) { if (S.view === 'home') renderHome(); if (S.view === 'account') renderAccount(); }
+  } catch (e) {}
+}
+function renderAccount() {
+  const rec = S.meta || {}, a = S.account, c = rec.counts || {};
+  const item = (label, val, cls = '') => `<div class="acc-item"><span>${esc(label)}</span><b class="${cls}">${val}</b></div>`;
+  let html = `<div class="page-head"><h2>Conta</h2><button class="btn btn-ghost" id="accRefresh">Atualizar informações</button></div>`;
+  if (DEV) html += `<div class="dev-card"><div class="dv"><span>MAC deste aparelho</span><b>${esc(DEV.mac)}</b></div><div class="dv"><span>Device key</span><b>${esc(DEV.key)}</b></div><button class="btn btn-primary btn-sm" id="copyDev" style="margin-left:auto">Copiar MAC e Device key</button></div>`;
+  html += `<div class="acc-grid">`;
+  html += item('Lista em uso', esc(rec.name || '—'));
+  if (a && a.ok) {
+    const st = String(a.status || '').toLowerCase();
+    const days = a.exp ? Math.ceil((a.exp - Date.now()) / 864e5) : null;
+    html += item('Usuário', esc(a.user || '—'));
+    html += item('Situação', st === 'active' ? 'Ativa' : esc(a.status || '—'), st === 'active' ? 'ok' : 'bad');
+    html += item('Vence em', a.exp ? esc(fmtDate(a.exp)) + `<small class="muted" style="display:block;font-size:13px;font-weight:500">${days >= 0 ? `faltam ${days} dia${days === 1 ? '' : 's'}` : 'vencida'}</small>` : 'Sem vencimento', days != null && days < 5 ? 'bad' : '');
+    html += item('Telas em uso', `${esc(a.active ?? '—')} de ${esc(a.max ?? '—')}`);
+    if (a.created) html += item('Criada em', esc(fmtDate(a.created)));
+    if (a.trial) html += item('Tipo', 'Teste');
+    html += item('Servidor', esc(a.server || ''));
+  } else if (a && !a.ok) {
+    html += item('Situação', 'Login recusado pelo servidor', 'bad');
+  }
+  html += item('Canais ao vivo', fmt(c.live)); html += item('Filmes', fmt(c.movies)); html += item('Séries', fmt(c.series));
+  html += item('Atualizada em', rec.savedAt ? esc(fmtDate(rec.savedAt)) : '—');
+  html += '</div>';
+  if (!a) html += `<p class="muted" style="margin-top:18px">${rec.url && xtreamInfo(rec.url) ? 'Buscando informações da assinatura no servidor...' : 'Informações de assinatura (vencimento, telas) só aparecem para listas de painel com link <b>get.php?username=...&password=...</b>.'}</p>`;
+  $('#accountPage').innerHTML = html;
+  $('#accRefresh').onclick = () => { S.account = null; renderAccount(); loadAccount(); };
+  if ($('#copyDev')) $('#copyDev').onclick = async () => { try { await navigator.clipboard.writeText(`MAC: ${DEV.mac}\nDevice key: ${DEV.key}`); toast('✓ Copiado! Cole no WhatsApp para enviar.'); } catch (e) { toast('Não foi possível copiar'); } };
+}
+
+/* ================= Configurações ================= */
+function renderSettings() {
+  const sel = (key, opts) => `<select class="select" data-set="${key}">${opts.map(([v, l]) => `<option value="${v}"${String(settings[key]) === String(v) ? ' selected' : ''}>${esc(l)}</option>`).join('')}</select>`;
+  const sw = key => `<label class="switch"><input type="checkbox" data-set="${key}"${settings[key] ? ' checked' : ''}><i></i></label>`;
+  const row = (t, d, ctrl) => `<div class="set-row"><div class="st"><b>${t}</b><span>${d}</span></div>${ctrl}</div>`;
+  $('#settingsPage').innerHTML = `<div class="page-head"><h2>Configurações</h2></div>
+  <div class="set-group"><h3>Reprodução</h3>
+    ${SB && SB.native ? '' : row('Modo da TV ao vivo', 'Automático: se um canal travar muito, muda sozinho para o modo estável. Estável: usa sempre o conversor (mais leve de travar, demora 1-2s a mais para abrir).', sel('liveMode', [['ffmpeg', 'Sempre estável (recomendado)'], ['auto', 'Automático'], ['padrao', 'Padrão (abre mais rápido)']]))}
+    ${row('Buffer da TV ao vivo', 'Quantos segundos de vídeo juntar quando a transmissão oscila. Mais = menos travadas, porém um pouco mais de atraso.', sel('liveBuffer', [[8, '8 segundos'], [15, '15 segundos (recomendado)'], [20, '20 segundos'], [30, '30 segundos']]))}
+    ${row('Usar o site da lista para os vídeos', 'Recomendado. Os vídeos são pedidos pelo mesmo endereço do link da lista (como o IPTV Smarters faz), em vez do número de servidor que vem dentro da lista.', sw('useListHost'))}
+    ${SB && SB.native ? row('Imagem na tela cheia', 'Como o vídeo ocupa a tela do celular ou da TV quando está em tela cheia.', sel('fsFit', [['zoom', 'Preencher a tela toda (recomendado)'], ['fit', 'Imagem inteira (com bordas)'], ['fill', 'Esticar']])) : ''}
+    ${row('Identificação do player', 'Alguns servidores só aceitam certos players. Se um canal não abrir, teste outra opção.', sel('ua', [['auto', 'Automático'], ['vlc', 'VLC'], ['smarters', 'IPTV Smarters'], ['okhttp', 'Android (okhttp)'], ['browser', 'Navegador']]))}
+    ${row('Tempo de espera', 'Quanto tempo esperar antes de desistir de um canal que não abre.', sel('timeout', [[8, '8 segundos'], [12, '12 segundos'], [20, '20 segundos'], [30, '30 segundos']]))}
+    ${row('Próximo episódio automático', 'Quando um episódio acaba, o próximo começa sozinho.', sw('autoNext'))}
+    ${row('Lembrar onde parei', 'Filmes e séries continuam de onde você parou.', sw('resume'))}
+  </div>
+  <div class="set-group"><h3>Listas e organização</h3>
+    ${row('Atualizar lista ao abrir', 'Listas por link são atualizadas automaticamente (uma vez por dia).', sw('autoRefresh'))}
+    ${row('Guia de programação', 'Mostra o que está passando agora e a seguir em cada canal (quando a lista tem guia).', sw('epg') + ' <button class="btn btn-ghost btn-sm" id="epgReload">Atualizar guia</button>')}
+    ${row('Ordem dos itens', 'Ordem original da lista ou alfabética.', sel('sort', [['list', 'Ordem da lista'], ['az', 'Alfabética (A–Z)']]))}
+    ${row('Ao abrir o programa', 'Qual tela aparece primeiro.', sel('startView', [['home', 'Tela inicial'], ['live', 'TV ao Vivo']]))}
+  </div>
+  <div class="set-group"><h3>Dados</h3>
+    ${row('Favoritos', `${S.favs.size} item(ns) salvos.`, '<button class="btn btn-danger btn-sm" id="clrFav">Limpar</button>')}
+    ${row('Histórico "Continuar assistindo"', `${Object.keys(S.progress).length} item(ns).`, '<button class="btn btn-danger btn-sm" id="clrProg">Limpar</button>')}
+  </div>
+  <div class="set-group"><h3>Sobre</h3>
+    ${row('Tela de ativação', 'Ver como o cliente verá a tela de pagamento quando o teste de 7 dias acabar.', '<button class="btn btn-ghost btn-sm" id="simAct">Ver tela de ativação (simulação)</button>')}
+    ${DEV ? row('Este aparelho', `MAC: ${esc(DEV.mac)} • Device key: ${esc(DEV.key)}`, '') : ''}
+    ${row('Atualizações', `Versão instalada: ${esc((SB && SB.appVersion) || VERSION)}. O app se atualiza sozinho quando há versão nova.`, '<button class="btn btn-ghost btn-sm" id="updCheck">Procurar atualização</button>')}
+    ${row('REAL IPTV', `Versão ${VERSION} • Atalhos: Espaço (pausar), F (tela cheia), M (mudo), ←/→ (10s), ↑/↓ (canal), Esc (voltar), F11 (janela cheia).`, '')}
+  </div>`;
+  $$('#settingsPage [data-set]').forEach(el => el.addEventListener('change', () => {
+    const k = el.dataset.set; settings[k] = el.type === 'checkbox' ? el.checked : (k === 'timeout' ? +el.value : el.value);
+    if (k === 'liveBuffer') settings[k] = +el.value;
+    saveSettings(); toast('✓ Configuração salva');
+    if (k === 'sort') { L.apply(); M.apply(); SR.apply(); }
+    if (k === 'epg') { if (settings.epg) loadEpg(true); else { EPG.data = null; epgChanged(); } }
+  }));
+  $('#simAct').onclick = () => showActivation(true);
+  $('#epgReload').onclick = () => { if (!settings.epg) { toast('Ligue o Guia de programação primeiro.'); return; } loadEpg(true); };
+  $('#updCheck').onclick = () => { if (SB && SB.checkUpdate) SB.checkUpdate(); else toast('Disponível só no programa instalado.'); };
+  $('#clrFav').onclick = async () => { if (await confirmBox('Limpar favoritos?', 'Todos os canais, filmes e séries favoritos serão removidos.', 'Limpar', true)) { S.favs.clear(); LS.set(K.FAVS, []); L.renderCats(); M.renderCats(); SR.renderCats(); renderSettings(); } };
+  $('#clrProg').onclick = async () => { if (await confirmBox('Limpar histórico?', 'O "Continuar assistindo" e as marcações de assistido serão apagados.', 'Limpar', true)) { S.progress = {}; LS.set(K.PROG, {}); renderSettings(); } };
+}
+
+/* ================= Tela de adicionar lista ================= */
+function showStatus(msg, type = 'info') { const s = $('#status'); s.className = 'status show ' + type; s.innerHTML = msg; }
+function showSetup() {
+  $('#setup').classList.remove('hidden');
+  $('#setupBack').classList.toggle('hidden', !S.lists.length);
+  $('#savedCount').textContent = S.lists.length ? `(${S.lists.length})` : '';
+  $('#stabSaved').classList.toggle('hidden', !S.lists.length);
+  setupTab(LS.get('sb_setup_tab', 'xt') === 'm3u' ? 'm3u' : 'xt');
+  $('#status').className = 'status'; $('#listName').value = ''; $('#urlInput').value = '';
+}
+function showApp() { $('#setup').classList.add('hidden'); $('#app').classList.remove('hidden'); }
+$('#setupBack').addEventListener('click', () => $('#setup').classList.add('hidden'));
+$('#fileInput').addEventListener('change', e => { const f = e.target.files[0]; if (f) handleFile(f); e.target.value = ''; });
+async function handleFile(file) {
+  showStatus('Lendo arquivo e separando canais, filmes e séries...');
+  try { const text = await file.text(); await addList(text, { source: 'file', file: file.name, name: $('#listName').value.trim() || file.name.replace(/\.m3u8?$/i, '') }); }
+  catch (err) { showStatus(err.message || 'Erro ao ler o arquivo.', 'err'); }
+}
+const drop = $('#drop');
+['dragenter', 'dragover'].forEach(ev => drop.addEventListener(ev, e => { e.preventDefault(); drop.classList.add('drag'); }));
+['dragleave', 'drop'].forEach(ev => drop.addEventListener(ev, e => { e.preventDefault(); drop.classList.remove('drag'); }));
+drop.addEventListener('drop', e => { const f = e.dataTransfer.files[0]; if (f) handleFile(f); });
+/* Abas da tela de lista + atalhos rápidos + login Xtream Codes */
+function setupTab(t) {
+  if (t === 'saved') { if (S.lists.length) { $('#setup').classList.add('hidden'); go('lists'); } else toast('Nenhuma lista salva ainda.'); return; }
+  $$('.stab').forEach(b => b.classList.toggle('active', b.dataset.tab === t));
+  $$('.spanel').forEach(p => p.classList.toggle('hidden', p.dataset.panel !== t));
+  LS.set('sb_setup_tab', t);
+}
+$$('.stab').forEach(b => b.addEventListener('click', () => setupTab(b.dataset.tab)));
+const caret = {};
+['xtServer', 'urlInput'].forEach(id => { const el = $('#' + id); ['keyup', 'click', 'blur', 'input'].forEach(ev => el.addEventListener(ev, () => { caret[id] = el.selectionStart; })); });
+$$('.qk').forEach(box => box.addEventListener('click', e => {
+  const b = e.target.closest('button[data-k]'); if (!b) return;
+  const id = box.dataset.for, el = $('#' + id), k = b.dataset.k, v = el.value;
+  let pos = caret[id] == null ? v.length : Math.min(caret[id], v.length);
+  if (k === '__clear') { el.value = ''; pos = 0; }
+  else if (k === '__del') { if (pos > 0) { el.value = v.slice(0, pos - 1) + v.slice(pos); pos--; } }
+  else { el.value = v.slice(0, pos) + k + v.slice(pos); pos += k.length; }
+  caret[id] = pos;
+}));
+$('#xtEye').addEventListener('click', () => { const p = $('#xtPass'); p.type = p.type === 'password' ? 'text' : 'password'; });
+function xtServerBase(raw) {
+  let s = String(raw || '').trim().replace(/\s+/g, '');
+  if (!s) return '';
+  if (!/^https?:\/\//i.test(s)) s = 'http://' + s;
+  try { const u = new URL(s); return u.origin + u.pathname.replace(/\/(get\.php|player_api\.php|xmltv\.php).*$/i, '').replace(/\/+$/, ''); } catch (e) { return ''; }
+}
+$('#xtForm').addEventListener('submit', async e => {
+  e.preventDefault();
+  const base = xtServerBase($('#xtServer').value), user = $('#xtUser').value.trim(), pass = $('#xtPass').value.trim();
+  if (!base) { showStatus('Digite o <b>servidor / DNS</b> (ex.: http://servidor.com:8080).', 'err'); return; }
+  if (!user || !pass) { showStatus('Digite o <b>usuário</b> e a <b>senha</b>.', 'err'); return; }
+  const url = `${base}/get.php?username=${encodeURIComponent(user)}&password=${encodeURIComponent(pass)}&type=m3u_plus&output=ts`;
+  const btn = $('#xtBtn'); btn.disabled = true; btn.textContent = 'Conectando...';
+  showStatus('Conectando ao servidor e baixando a lista... (listas grandes podem levar até 1 minuto)');
+  try {
+    const text = await fetchPlaylist(url);
+    showStatus('Separando canais, filmes e séries...');
+    await addList(text, { source: 'url', url, name: $('#xtName').value.trim() || hostOf(base) });
+  } catch (err) {
+    const m = String(err && err.message || '');
+    showStatus(/401|403|negad/i.test(m) ? 'Usuário ou senha incorretos, ou a assinatura venceu. Confira os dados com o seu fornecedor.' : (m || 'Não foi possível conectar.'), 'err');
+  } finally { btn.disabled = false; btn.textContent = 'Entrar e conectar'; }
+});
+
+$('#urlForm').addEventListener('submit', async e => {
+  e.preventDefault();
+  const url = $('#urlInput').value.trim();
+  if (!/^https?:\/\//i.test(url)) { showStatus('Cole um link válido começando com <b>http://</b> ou <b>https://</b>.', 'err'); return; }
+  const btn = $('#urlBtn'); btn.disabled = true; btn.textContent = 'Baixando...';
+  showStatus('Baixando a lista, aguarde... (listas grandes podem levar até 1 minuto)');
+  try { const text = await fetchPlaylist(url); showStatus('Separando canais, filmes e séries...'); await addList(text, { source: 'url', url, name: $('#listName').value.trim() || hostOf(url) }); }
+  catch (err) { showStatus(err.message || 'Erro ao carregar a lista.', 'err'); }
+  finally { btn.disabled = false; btn.textContent = 'Carregar lista'; }
+});
+
+/* ================= Atualização automática ================= */
+let updShownReady = false;
+function onUpdate(d) {
+  const pill = $('#updPill');
+  if (d.state === 'downloading') {
+    pill.classList.remove('hidden');
+    pill.innerHTML = `<div style="flex:1;min-width:0"><b>Baixando atualização ${esc(d.version)}</b><div class="muted" style="font-size:12px">Pode continuar assistindo normalmente</div><div class="bar"><i style="width:${d.progress || 0}%"></i></div></div>`;
+  } else if (d.state === 'ready') {
+    pill.classList.add('hidden');
+    if (updShownReady) return; updShownReady = true;
+    if (SB && SB.native) { openModal(`<h3>Atualização pronta</h3><p>A versão <b>${esc(d.version)}</b> do REAL IPTV foi baixada${d.notes ? ':<br>' + esc(d.notes) : '.'}<br><br>Na próxima tela, toque em <b>Instalar</b>. Sua lista e sua ativação continuam.</p><div class="mbtns"><button class="btn btn-primary" data-a="now">Instalar agora</button><button class="btn btn-ghost" data-a="later">Depois</button></div>`, false, async a => { closeModal(); if (a === 'now') SB.applyUpdate(); else updShownReady = false; }); return; }
+    openModal(`<h3>Atualização pronta</h3><p>A versão <b>${esc(d.version)}</b> do REAL IPTV foi baixada${d.notes ? ':<br>' + esc(d.notes) : '.'}<br><br>O app vai reiniciar em poucos segundos. Sua lista e sua ativação continuam.</p><div class="mbtns"><button class="btn btn-primary" data-a="now">Atualizar agora</button><button class="btn btn-ghost" data-a="later">Depois (atualiza ao fechar o app)</button></div>`, false, async a => {
+      closeModal();
+      if (a === 'now') { if (!(await SB.applyUpdate())) toast('Não foi possível atualizar agora. Será atualizado ao fechar o app.', 5000); }
+    });
+  } else if (d.state === 'none') { pill.classList.add('hidden'); toast('Você já está na versão mais nova (' + (d.current || VERSION) + ').'); }
+  else if (d.state === 'error') { pill.classList.add('hidden'); toast('Não foi possível verificar atualizações agora.'); }
+  else if (d.state === 'checking') toast('Procurando atualização...');
+}
+if (SB && SB.onUpdate) SB.onUpdate(onUpdate);
+
+/* ================= Inicialização ================= */
+async function migrateOld() {
+  if (S.lists.length) return;
+  const where = LS.get(K.OLD_WHERE, null); let rec = null;
+  if (where === 'ls') rec = LS.get(K.OLD_PL, null);
+  else if (where === 'idb') { try { rec = await IDB.get('playlist'); } catch (e) {} }
+  if (!rec || !rec.text) return;
+  const id = 'l' + Date.now().toString(36);
+  await putText(id, rec.text);
+  S.lists.push({ id, name: rec.url ? hostOf(rec.url) : (rec.name || 'Minha lista').replace(/\.m3u8?$/i, ''), source: rec.source || 'file', url: rec.url || null, file: rec.name || null, savedAt: rec.savedAt || Date.now() });
+  S.activeId = id; saveLists();
+  LS.del(K.OLD_PL); LS.del(K.OLD_WHERE); try { await IDB.del('playlist'); } catch (e) {}
+}
+// acesso para a ponte do app Android (native.js)
+window.__app = {
+  get P() { return P; }, get settings() { return settings; }, get S() { return S; }, get L() { return L; }, ROW,
+  renderList, fsEl, stepLive, togglePlay, armIdle, back, toast, closeModal
+};
+(async function boot() {
+  enforceLicense();
+  syncLicense();
+  video.volume = Math.min(1, Math.max(0, +LS.get(K.VOL, 1)));
+  video.muted = !!LS.get(K.MUTED, false);
+  updateVolIcon(); updatePlayIcon(); updateFsIcon();
+  mountPlayer('live');
+  await migrateOld();
+  if (!S.lists.find(l => l.id === S.activeId) && S.lists.length) S.activeId = S.lists[0].id;
+  if (S.activeId && await activateList(S.activeId, true)) {
+    showApp(); go('home', false); renderHome();
+    if (settings.startView === 'live') go('live');
+    const rec = S.meta;
+    if (settings.autoRefresh && rec.url && Date.now() - rec.savedAt > 20 * 3600e3) {
+      refreshList(rec, true).then(ok => { if (ok && S.meta === rec && !P) { activateList(rec.id, true).then(() => { if (S.view === 'home') renderHome(); toast('✓ Lista atualizada automaticamente'); }); } });
+    }
+    return;
+  }
+  $('#app').classList.add('hidden');
+  showSetup();
+})();
+})();
+</script>
+</body>
+</html>

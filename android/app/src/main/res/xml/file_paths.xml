@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<paths>
+    <external-files-path name="upd" path="updates/" />
+    <files-path name="updint" path="updates/" />
+</paths>
