@@ -1,7 +1,7 @@
 {
-  "version": "1.9.14",
-  "url": "https://raw.githubusercontent.com/realiptv/realiptv.github.io/60a850d6b66d7fefde591d9cbdee3cac91a24863/REAL-IPTV.exe",
-  "sha256": "7392306f9ed5789c03ac56ae57f3e23be88e4c7ab1e169097abde65e924fc769",
-  "size": 94694401,
-  "notes": "Filtro de qualidade dos canais (Todos, SD, HD, FHD)."
+  "version": "1.9.15",
+  "url": "https://raw.githubusercontent.com/realiptv/realiptv.github.io/fe14613e1ed7a3b59154be238320c85c23b396b4/REAL-IPTV.exe",
+  "sha256": "a9b877c5eb0e816f0fa752f7fb20a7c4f49d3d57488ec0dcde83338ccfbf1c5b",
+  "size": 94699135,
+  "notes": "Agora o REAL IPTV se instala no computador: atalho na Área de Trabalho e abre bem mais rápido."
 }
