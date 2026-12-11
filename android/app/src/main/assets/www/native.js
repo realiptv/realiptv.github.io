@@ -145,12 +145,25 @@
     let list = [...root.querySelectorAll(SEL)].filter(el => visible(el) && !el.closest('.hidden') && !(root === document.body && el.closest('#modal, #activate, #vod')));
     // TV ao vivo: o controle anda só pelas pastas (categorias) e pelos canais — nunca pelo player ao lado
     const app = window.__app;
-    if (info.isTV && root === document.body && app && app.S.view === 'live') list = list.filter(el => el.closest('#liveSide .cat-list') || el.closest('#listItems'));
+    if (info.isTV && root === document.body && app && app.S.view === 'live') list = list.filter(el => el.closest('#liveSide .cat-list') || el.closest('#listItems') || el.closest('#liveQual'));
     return list;
   }
   function focusEl(el) { if (!el) return false; el.focus({ preventScroll: true }); el.scrollIntoView({ block: 'nearest', inline: 'nearest' }); return true; }
+  let lastRow = null;   // último canal com o destaque na lista (TV ao vivo)
+  document.addEventListener('focusin', e => { const t = e.target; if (t && t.classList && t.classList.contains('row') && t.dataset.i != null) lastRow = t.dataset.i; });
+  function focusListRow() {
+    const items = $('#listItems'); if (!items || !items.offsetParent) return false;
+    let el = lastRow != null && items.querySelector(`.row[data-i="${lastRow}"]`);
+    if (!el) {   // o canal saiu da tela: pega o primeiro canal visível, sem mexer na rolagem
+      const lr = $('#list').getBoundingClientRect();
+      el = [...items.querySelectorAll('.row')].find(r => { const b = r.getBoundingClientRect(); return b.top >= lr.top - 2 && b.bottom <= lr.bottom + 2; });
+    }
+    if (el) { el.focus({ preventScroll: true }); return true; }
+    return false;
+  }
   function defaultFocus() {
     const root = scope();
+    try { if (root === document.body && window.__app.S.view === 'live' && lastRow != null && focusListRow()) return true; } catch (e) {}
     for (const sel of ['[data-a="ok"]', '[data-a="now"]', '.g-p.on', '.row.active', '#v-live .row', '.tile.big', '.card', '.cat.active', '#urlInput', '.btn-primary']) {
       const el = [...root.querySelectorAll(sel)].find(x => visible(x) && !x.closest('.hidden'));
       if (el) return focusEl(el);
@@ -184,8 +197,11 @@
     if (k < 0 || nk < 0 || nk >= A.length) return nk < 0 ? false : true;
     const list = $('#list'), y = nk * ROW;
     if (y < list.scrollTop) list.scrollTop = y; else if (y + ROW > list.scrollTop + list.clientHeight) list.scrollTop = y + ROW - list.clientHeight;
+    lastRow = String(A[nk]);
     renderList();
-    const el = $('#listItems').querySelector(`.row[data-i="${A[nk]}"]`); if (el) el.focus({ preventScroll: true });
+    const el = $('#listItems').querySelector(`.row[data-i="${A[nk]}"]`);
+    if (el) el.focus({ preventScroll: true });
+    else requestAnimationFrame(() => { renderList(); const e2 = $('#listItems').querySelector(`.row[data-i="${A[nk]}"]`); if (e2) e2.focus({ preventScroll: true }); });
     return true;
   }
   function moveInGrid(cur, dir) {
@@ -231,6 +247,20 @@
     if (dir) {
       if (typing && (dir === 'left' || dir === 'right')) return;
       e.preventDefault(); e.stopImmediatePropagation();
+      // TV ao vivo: regras fixas entre categorias, filtro (Todos/SD/HD/FHD) e canais
+      if (ae && app.S.view === 'live' && scope() === document.body) {
+        const inRow = ae.classList.contains('row') && $('#listItems').contains(ae);
+        const inChip = ae.classList.contains('qchip');
+        const qbox = $('#liveQual'), hasQ = qbox && !qbox.classList.contains('hidden');
+        const toCat = () => focusEl($('#liveSide .cat.active') || $('#liveSide .cat'));
+        if (inRow && dir === 'left') { toCat(); return; }
+        if (inRow && dir === 'right') return;
+        if (inRow && dir === 'up' && hasQ && app.L.filtered.indexOf(+ae.dataset.i) === 0) { focusEl(qbox.querySelector('.qchip.on') || qbox.querySelector('.qchip')); return; }
+        if (inChip && dir === 'up') return;
+        if (inChip && dir === 'left' && !ae.previousElementSibling) { toCat(); return; }
+        if (inChip && dir === 'right' && !ae.nextElementSibling) return;
+        if (inChip && dir === 'down') { const lr = $('#list').getBoundingClientRect(); const r = [...$('#listItems').querySelectorAll('.row')].find(x => x.getBoundingClientRect().top >= lr.top - 2); if (r) r.focus({ preventScroll: true }); return; }
+      }
       if (ae && (dir === 'up' || dir === 'down') && moveInList(ae, dir === 'up' ? -1 : 1)) return;
       if (ae && moveInGrid(ae, dir)) return;
       moveSpatial(dir);

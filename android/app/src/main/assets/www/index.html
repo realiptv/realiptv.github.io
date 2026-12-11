@@ -359,6 +359,14 @@ input[type=search]::-webkit-search-cancel-button{-webkit-appearance:none;appeara
 .g-empty{color:var(--muted);font-size:12.5px;padding:18px 12px}
 .g-nowline{position:absolute;top:0;bottom:0;width:2px;background:var(--accent);z-index:1;pointer-events:none}
 
+.logo img,.now .logo img{opacity:0;transition:opacity .15s}
+/* Filtro de qualidade (Todos / SD / HD / FHD / 4K) */
+.qchips{display:flex;gap:8px;padding:10px 14px;border-bottom:1px solid var(--line);background:var(--panel)}
+.qchip{flex:1;padding:6px 10px;border-radius:999px;background:var(--panel2);border:1.5px solid var(--line);color:#c9cfdc;font:700 12.5px system-ui,sans-serif;cursor:pointer;white-space:nowrap}
+.qchip:hover{border-color:var(--accent);color:#fff}
+.qchip.on{background:linear-gradient(135deg,#ff8a00,#ff5a00);border-color:transparent;color:#fff}
+#chanCol{display:flex;flex-direction:column}
+#chanCol #list{flex:1;min-height:0}
 /* Tela de carregamento */
 #boot{position:fixed;inset:0;z-index:200;background:#0a0c11;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:26px;transition:opacity .35s}
 #boot.out{opacity:0;pointer-events:none}
@@ -653,7 +661,7 @@ html.is-tv .player .vol,html.is-tv #fsBtn,html.is-tv #fitBtn,html.is-tv #pipBtn{
         </div>
         <div class="continue hidden" id="continueBox" style="display:none!important"><h3>Continuar assistindo</h3><div class="crow" id="continueRow"></div></div>
       </div>
-      <div class="home-ver">v1.9.13</div>
+      <div class="home-ver">v1.9.14</div>
     </div>
 
     <!-- TV AO VIVO -->
@@ -661,6 +669,7 @@ html.is-tv .player .vol,html.is-tv #fsBtn,html.is-tv #fitBtn,html.is-tv #pipBtn{
       <aside class="side" id="liveSide"><div class="side-head"><input type="search" class="catFilter" data-for="live" placeholder="Filtrar categorias..."></div><div class="cat-list" id="liveCats"></div></aside>
       <section class="col" id="chanCol">
         <div class="col-head"><span class="col-title" id="liveTitle">Todos</span><button class="guide-btn hidden" id="guideBtn" title="Guia de programação">Guia</button><span class="col-count" id="liveCount"></span></div>
+        <div class="qchips hidden" id="liveQual"></div>
         <div id="list"><div id="listSpacer"></div><div id="listItems"></div></div>
       </section>
       <section id="livePlayerCol">
@@ -789,7 +798,7 @@ html.is-tv .player .vol,html.is-tv #fsBtn,html.is-tv #fitBtn,html.is-tv #pipBtn{
 <script>
 (() => {
 'use strict';
-const VERSION = '1.9.13';
+const VERSION = '1.9.14';
 
 /* ================= Utilidades ================= */
 const $ = s => document.querySelector(s);
@@ -1342,6 +1351,12 @@ function makeSection(name, opts) {
       const q = norm(this.query);
       let arr = q ? base.filter(it => opts.nameN(it).includes(q)) : base;
       if (settings.sort === 'az' && this.cat !== '__cont') arr = arr.slice().sort((a, b) => { const x = opts.nameN(a), y = opts.nameN(b); return x < y ? -1 : x > y ? 1 : 0; });
+      if (opts.quality) {   // filtro Todos / SD / HD / FHD / 4K
+        const avail = new Set(); for (const it of arr) { const q = opts.quality(it); if (q) avail.add(q); }
+        if (!this.qual || (this.qual !== 'all' && !avail.has(this.qual))) this.qual = 'all';
+        if (this.qual !== 'all') arr = arr.filter(it => opts.quality(it) === this.qual);
+        opts.renderQual(avail, this.qual);
+      }
       this.filtered = arr;
       $(opts.titleEl).textContent = q ? `"${this.query}" em ${this.catLabel()}` : this.catLabel();
       $(opts.countEl).textContent = `${fmt(arr.length)} ${opts.unit}`;
@@ -1352,7 +1367,8 @@ function makeSection(name, opts) {
 document.addEventListener('click', e => {
   const b = e.target.closest('.cat'); if (!b) return;
   const sec = b.closest('#liveCats') ? L : b.closest('#movCats') ? M : b.closest('#serCats') ? SR : null; if (!sec) return;
-  sec.cat = b.dataset.cat; sec.renderCats(); sec.apply(true); closeDrawer();
+  sec.cat = b.dataset.cat; sec.qual = 'all'; sec.renderCats(); sec.apply(true); closeDrawer();
+  if (sec === L && document.documentElement.classList.contains('is-tv')) { const q = $('#liveQual'); if (!q.classList.contains('hidden')) { const f = q.querySelector('.qchip.on'); if (f) f.focus({ preventScroll: true }); } }
 });
 $$('.catFilter').forEach(inp => inp.addEventListener('input', () => ({ live: L, movies: M, series: SR })[inp.dataset.for].renderCats()));
 let searchTimer;
@@ -1369,10 +1385,29 @@ const L = makeSection('live', {
   items: () => S.liveIdx, group: i => S.channels[i].group, nameN: i => S.channels[i].nameN,
   isFav: i => S.favs.has(S.channels[i].url), allLabel: 'Todos', unit: 'canais',
   catsEl: '#liveCats', titleEl: '#liveTitle', countEl: '#liveCount',
-  render: reset => { if (reset) $('#list').scrollTop = 0; renderList(); }
+  render: reset => { if (reset) $('#list').scrollTop = 0; renderList(); },
+  quality: i => { const c = S.channels[i]; if (c._q === undefined) c._q = channelQuality(c.name); return c._q; },
+  renderQual: (avail, cur) => {
+    const box = $('#liveQual'), order = ['SD', 'HD', 'FHD', '4K'].filter(q => avail.has(q));
+    if (order.length < 2) { box.classList.add('hidden'); box.innerHTML = ''; return; }
+    const had = document.activeElement && box.contains(document.activeElement) ? document.activeElement.dataset.q : null;
+    box.classList.remove('hidden');
+    box.innerHTML = [['all', 'Todos'], ...order.map(q => [q, q])].map(([q, t]) => `<button class="qchip${q === cur ? ' on' : ''}" data-q="${q}">${t}</button>`).join('');
+    if (had) { const el = box.querySelector(`[data-q="${had}"]`); if (el) el.focus({ preventScroll: true }); }
+  }
 });
+// qualidade pelo nome do canal: "ESPN FHD²" -> FHD, "Globo SP HD 265" -> HD, "SBT SD2" -> SD
+function channelQuality(name) {
+  const n = ' ' + String(name || '').toUpperCase().replace(/[²³¹⁰-⁹]/g, ' ') + ' ';
+  if (/[^A-Z0-9](4K|UHD|2160P?)[^A-Z0-9]/.test(n)) return '4K';
+  if (/[^A-Z0-9](FHD|FULL ?HD|1080P?)[^A-Z]/.test(n)) return 'FHD';
+  if (/[^A-Z0-9](HD|720P?)[^A-Z]/.test(n)) return 'HD';
+  if (/[^A-Z0-9](SD|480P?)[^A-Z]/.test(n)) return 'SD';
+  return '';
+}
+$('#liveQual').addEventListener('click', e => { const b = e.target.closest('[data-q]'); if (!b) return; L.qual = b.dataset.q; L.apply(true); });
 L.current = -1;
-function logoHTML(c) { const ini = `<span>${esc(initials(c.name))}</span>`; return c.logo ? ini + `<img src="${esc(c.logo)}" alt="" loading="lazy" decoding="async" referrerpolicy="no-referrer" onerror="this.remove()">` : ini; }
+function logoHTML(c) { const ini = `<span>${esc(initials(c.name))}</span>`; return c.logo ? ini + `<img src="${esc(c.logo)}" alt="" loading="lazy" decoding="async" referrerpolicy="no-referrer" onload="this.style.opacity=1" onerror="this.remove()">` : ini; }
 function renderList() {
   const list = $('#list'), items = $('#listItems'), n = L.filtered.length;
   $('#listSpacer').style.height = (n * ROW) + 'px';
