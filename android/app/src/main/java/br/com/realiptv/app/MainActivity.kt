@@ -101,7 +101,8 @@ class MainActivity : Activity() {
         window.addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
         isTV = detectTV()
         root = FrameLayout(this)
-        root.setBackgroundColor(Color.parseColor("#0A0C11"))
+        // até a tela do app desenhar, mostra o logo (igual à tela de carregamento do app)
+        root.background = getDrawable(R.drawable.splash)
 
         playerView = makePlayerView(if (isTV) "texture" else "surface")
         root.addView(playerView, 0, FrameLayout.LayoutParams(1, 1))
@@ -139,6 +140,9 @@ class MainActivity : Activity() {
                     return try { handleNative(u) } catch (e: Throwable) { textResp("", mapOf("x-ok" to "0", "x-error" to Uri.encode(e.message ?: "erro"))) }
                 }
                 return assets.shouldInterceptRequest(u)
+            }
+            override fun onPageFinished(view: WebView, url: String) {
+                main.postDelayed({ root.setBackgroundColor(Color.parseColor("#0A0C11")) }, 400)
             }
             override fun shouldOverrideUrlLoading(view: WebView, req: WebResourceRequest): Boolean {
                 val u = req.url

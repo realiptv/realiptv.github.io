@@ -358,6 +358,15 @@ input[type=search]::-webkit-search-cancel-button{-webkit-appearance:none;appeara
 .g-empty{color:var(--muted);font-size:12.5px;padding:18px 12px}
 .g-nowline{position:absolute;top:0;bottom:0;width:2px;background:var(--accent);z-index:1;pointer-events:none}
 
+/* Tela de carregamento */
+#boot{position:fixed;inset:0;z-index:200;background:#0a0c11;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:26px;transition:opacity .35s}
+#boot.out{opacity:0;pointer-events:none}
+#boot img{width:min(300px,52vw);filter:drop-shadow(0 12px 34px rgba(0,0,0,.6))}
+#boot .bar{width:min(340px,64vw);height:8px;border-radius:99px;background:#1b2030;overflow:hidden}
+#boot .bar i{display:block;height:100%;width:0;border-radius:99px;background:linear-gradient(90deg,#ff8a00,#ff5a00);transition:width .25s}
+#boot .pct{font:700 20px system-ui,sans-serif;color:#fff;letter-spacing:.5px;margin-top:-12px}
+#boot .txt{font:14px system-ui,sans-serif;color:#9aa3b5;margin-top:-18px}
+
 /* Android (TV e celular) */
 .nat-hole{background:transparent!important;background-image:none!important}
 html.is-native #video{background:transparent!important;opacity:0!important}
@@ -504,6 +513,7 @@ html.is-tv .star{display:none}
 </style>
 </head>
 <body>
+<div id="boot"><img src="logo.png" alt="REAL IPTV"><div class="bar"><i id="bootBar"></i></div><div class="pct" id="bootPct">0%</div><div class="txt" id="bootTxt">Carregando...</div></div>
 
 <!-- ================= ADICIONAR LISTA ================= -->
 <section id="setup" class="hidden">
@@ -608,7 +618,7 @@ html.is-tv .star{display:none}
         </div>
         <div class="continue hidden" id="continueBox"><h3>Continuar assistindo</h3><div class="crow" id="continueRow"></div></div>
       </div>
-      <div class="home-ver">v1.9.9</div>
+      <div class="home-ver">v1.9.10</div>
     </div>
 
     <!-- TV AO VIVO -->
@@ -744,7 +754,7 @@ html.is-tv .star{display:none}
 <script>
 (() => {
 'use strict';
-const VERSION = '1.9.9';
+const VERSION = '1.9.10';
 
 /* ================= Utilidades ================= */
 const $ = s => document.querySelector(s);
@@ -830,6 +840,28 @@ function parseM3U(text, baseUrl) {
     ch.nameN = norm(ch.name); ch.id = out.length;
     out.push(ch); cur = null; extgrp = '';
   }
+  return out;
+}
+// mesma leitura, em partes, para a tela de carregamento mostrar o progresso sem travar
+async function parseM3UAsync(text, baseUrl, onProg) {
+  text = String(text).replace(/^\uFEFF/, '');
+  const lines = text.split(/\r?\n/), out = []; let cur = null, extgrp = '';
+  for (let i = 0; i < lines.length; i++) {
+    if (i % 6000 === 0 && i) { if (onProg) onProg(i / lines.length); await new Promise(r => setTimeout(r, 0)); }
+    const line = lines[i].trim(); if (!line) continue;
+    const up = line.slice(0, 8).toUpperCase();
+    if (up.startsWith('#EXTINF')) { cur = parseExtinf(line); continue; }
+    if (up.startsWith('#EXTM3U')) { const h = parseAttrs(line.slice(7)); const g = h['url-tvg'] || h['x-tvg-url'] || ''; if (g) out.epgUrl = g.split(',')[0].trim(); continue; }
+    if (up.startsWith('#EXTGRP:')) { extgrp = line.slice(8).trim(); continue; }
+    if (line[0] === '#') continue;
+    let url = line;
+    if (baseUrl && !/^[a-z][a-z0-9+.-]*:/i.test(url)) { try { url = new URL(url, baseUrl).href; } catch (e) {} }
+    const ch = cur || { name: url.split('/').pop() || 'Sem nome', logo: '', group: '', type: '' };
+    ch.url = url; ch.group = (ch.group || extgrp || 'Sem categoria').trim() || 'Sem categoria';
+    ch.nameN = norm(ch.name); ch.id = out.length;
+    out.push(ch); cur = null; extgrp = '';
+  }
+  if (onProg) onProg(1);
   return out;
 }
 const EP_RES = [
@@ -1957,11 +1989,22 @@ function applyList(rec, parsed) {
   $('#homeBg').dataset.for = '';
   loadAccount();
 }
-async function activateList(id, silent) {
+async function activateList(id, silent, onProg) {
   const rec = S.lists.find(l => l.id === id); if (!rec) return false;
+  if (onProg) onProg(0, 'Abrindo sua lista...');
   const text = await getText(id);
   if (!text) { toast('Não encontrei o conteúdo dessa lista salvo. Atualize ou adicione de novo.', 4000); return false; }
-  try { applyList(rec, checkText(text, rec.url)); } catch (e) { toast('Essa lista salva está com problema.'); return false; }
+  try {
+    let parsed;
+    if (onProg) {
+      onProg(0.1, 'Carregando canais, filmes e séries...');
+      parsed = await parseM3UAsync(text, rec.url || null, f => onProg(0.1 + f * 0.7));
+      if (!parsed.length) parsed = checkText(text, rec.url);
+      onProg(0.85, 'Organizando categorias...'); await new Promise(r => setTimeout(r, 30));
+    } else parsed = checkText(text, rec.url);
+    applyList(rec, parsed);
+    if (onProg) onProg(0.97, 'Quase pronto...');
+  } catch (e) { toast('Essa lista salva está com problema.'); return false; }
   S.activeId = id; saveLists();
   if (!silent) toast(`Usando a lista "${rec.name}"`);
   return true;
@@ -2224,17 +2267,28 @@ window.__app = {
   renderList, fsEl, stepLive, togglePlay, armIdle, back, toast, closeModal, toggleFav, openGuide
 };
 if (SB && SB.native && SB.appVersion) { const hv = $('.home-ver'); if (hv) hv.textContent = 'v' + SB.appVersion; }
+const BOOT = { shown: 0, target: 0 };
+function bootProg(p, txt) {
+  BOOT.target = Math.max(BOOT.target, Math.min(100, Math.round(p)));
+  if (txt) $('#bootTxt').textContent = txt;
+  $('#bootBar').style.width = BOOT.target + '%'; $('#bootPct').textContent = BOOT.target + '%';
+}
+function bootDone() { bootProg(100, 'Pronto!'); setTimeout(() => { $('#boot').classList.add('out'); setTimeout(() => $('#boot').remove(), 400); }, 250); }
+setTimeout(() => { if ($('#boot')) bootDone(); }, 60000);   // segurança: nunca fica preso no carregamento
 (async function boot() {
+  bootProg(8, 'Iniciando...');
   enforceLicense();
   syncLicense();
   video.volume = Math.min(1, Math.max(0, +LS.get(K.VOL, 1)));
   video.muted = !!LS.get(K.MUTED, false);
   updateVolIcon(); updatePlayIcon(); updateFsIcon();
   mountPlayer('live');
+  bootProg(15);
   await migrateOld();
   if (!S.lists.find(l => l.id === S.activeId) && S.lists.length) S.activeId = S.lists[0].id;
-  if (S.activeId && await activateList(S.activeId, true)) {
+  if (S.activeId && await activateList(S.activeId, true, (f, t) => bootProg(15 + f * 80, t))) {
     showApp(); go('home', false); renderHome();
+    bootDone();
     if (settings.startView === 'live') go('live');
     const rec = S.meta;
     if (settings.autoRefresh && rec.url && Date.now() - rec.savedAt > 20 * 3600e3) {
@@ -2244,6 +2298,7 @@ if (SB && SB.native && SB.appVersion) { const hv = $('.home-ver'); if (hv) hv.te
   }
   $('#app').classList.add('hidden');
   showSetup();
+  bootDone();
 })();
 })();
 </script>
