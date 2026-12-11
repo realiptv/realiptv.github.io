@@ -141,7 +141,11 @@
   const SEL = 'button, a[href], input, select, textarea, [tabindex]:not([tabindex="-1"])';
   function candidates() {
     const root = scope();
-    return [...root.querySelectorAll(SEL)].filter(el => visible(el) && !el.closest('.hidden') && !(root === document.body && el.closest('#modal, #activate, #vod')));
+    let list = [...root.querySelectorAll(SEL)].filter(el => visible(el) && !el.closest('.hidden') && !(root === document.body && el.closest('#modal, #activate, #vod')));
+    // TV ao vivo: o controle anda só pelas pastas (categorias) e pelos canais — nunca pelo player ao lado
+    const app = window.__app;
+    if (info.isTV && root === document.body && app && app.S.view === 'live') list = list.filter(el => el.closest('#liveSide .cat-list') || el.closest('#listItems'));
+    return list;
   }
   function focusEl(el) { if (!el) return false; el.focus({ preventScroll: true }); el.scrollIntoView({ block: 'nearest', inline: 'nearest' }); return true; }
   function defaultFocus() {
@@ -231,9 +235,26 @@
       moveSpatial(dir);
       return;
     }
+    // segurar OK em cima do canal = favoritar
+    if (e.key === 'Enter' && ae && ae.classList && ae.classList.contains('row') && $('#listItems').contains(ae)) {
+      e.preventDefault(); e.stopImmediatePropagation();
+      if (e.repeat || okHold) return;
+      const row = ae;
+      okHold = { row, done: false, t: setTimeout(() => { okHold.done = true; try { window.__app.toggleFav(+row.dataset.i); } catch (x) {} }, 650) };
+      return;
+    }
     if (e.key === 'Enter' && ae && !typing && ae.tagName !== 'BUTTON' && ae.tagName !== 'A' && ae !== document.body) {
       e.preventDefault(); e.stopImmediatePropagation(); ae.click(); return;
     }
+  }, true);
+
+  let okHold = null;
+  window.addEventListener('keyup', e => {
+    if (!info.isTV || e.key !== 'Enter' || !okHold) return;
+    e.preventDefault(); e.stopImmediatePropagation();
+    const h = okHold; okHold = null; clearTimeout(h.t);
+    if (!h.done && document.body.contains(h.row)) h.row.click();   // toque curto = abre o canal
+    else if (h.done) { const el = $('#listItems').querySelector(`.row[data-i="${h.row.dataset.i}"]`); if (el) el.focus({ preventScroll: true }); }
   }, true);
 
   // teclas que o Android manda direto (voltar, play/pause, canal +/-)
@@ -243,6 +264,7 @@
     try {
       if (k === 'back') { back(); setTimeout(() => { if (info.isTV && (!document.activeElement || document.activeElement === document.body)) defaultFocus(); }, 80); return; }
       if (k === 'playpause') { togglePlay(); armIdle(); return; }
+      if (k === 'menu') { if (S.view === 'live' && window.__app.openGuide) window.__app.openGuide(); return; }
       if (k === 'chup' || k === 'chdown') { if (S.view === 'live') stepLive(k === 'chup' ? -1 : 1); return; }
     } catch (e) {}
   };
