@@ -1,8 +1,8 @@
 {
-  "version": "1.0.7",
-  "versionCode": 8,
+  "version": "1.0.8",
+  "versionCode": 9,
   "url": "https://raw.githubusercontent.com/realiptv/realiptv.github.io/main/REAL-IPTV.apk",
-  "sha256": "8210ee24e011b544e5866a6734c530f006d13aa4b6013e1130c5c034966c6d1d",
-  "size": 6613292,
-  "notes": "Na TV: o controle anda só pelas pastas e canais; segure OK no canal para favoritar."
+  "sha256": "b749d1d682004e13c6183a36433d3bcb5e74d14c3c9c70b06716b3125de9e62a",
+  "size": 6614276,
+  "notes": "Corrige imagem parada em alguns aparelhos (ajuste automático)."
 }
