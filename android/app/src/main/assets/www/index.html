@@ -379,6 +379,8 @@ html.nat-solo .nat-solo-root,html.nat-solo .nat-solo-root *,html.nat-solo #modal
 html.is-tv *:focus{outline:3px solid var(--accent)!important;outline-offset:2px}
 html.is-tv .row:focus,html.is-tv .card:focus{outline-offset:-3px}
 html.is-tv .star{display:none}
+.fav-mark{display:none}
+html.is-tv .fav-mark{display:inline;color:#ffc53d;margin-left:8px;font-size:1.05em}
 /* TV: na tela do vídeo não há o que clicar com o controle — fica só AO VIVO e o nome do canal */
 html.is-tv .player .vol,html.is-tv #fsBtn,html.is-tv #fitBtn,html.is-tv #pipBtn{display:none!important}
 
@@ -1356,7 +1358,7 @@ function renderList() {
   let html = '';
   for (let k = start; k < end; k++) {
     const i = L.filtered[k], c = S.channels[i], fav = S.favs.has(c.url);
-    html += `<div class="row${i === L.current ? ' active' : ''}" tabindex="0" data-i="${i}"><div class="logo">${logoHTML(c)}</div><div class="meta"><div class="name">${esc(c.name)}</div>${epgRowHTML(c)}</div><div class="eq"><i></i><i></i><i></i></div><button class="star${fav ? ' on' : ''}" data-star="${i}" title="${fav ? 'Remover dos favoritos' : 'Favoritar'}">${ICON.star}</button></div>`;
+    html += `<div class="row${i === L.current ? ' active' : ''}" tabindex="0" data-i="${i}"><div class="logo">${logoHTML(c)}</div><div class="meta"><div class="name">${esc(c.name)}${fav ? '<span class="fav-mark" title="Favorito">★</span>' : ''}</div>${epgRowHTML(c)}</div><div class="eq"><i></i><i></i><i></i></div><button class="star${fav ? ' on' : ''}" data-star="${i}" title="${fav ? 'Remover dos favoritos' : 'Favoritar'}">${ICON.star}</button></div>`;
   }
   const ae = document.activeElement, fi = ae && ae.classList && ae.classList.contains('row') && items.contains(ae) ? ae.dataset.i : null;
   items.style.transform = `translateY(${start * ROW}px)`;
