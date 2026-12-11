@@ -1,8 +1,8 @@
 {
-  "version": "1.1.0",
-  "versionCode": 11,
+  "version": "1.1.1",
+  "versionCode": 12,
   "url": "https://raw.githubusercontent.com/realiptv/realiptv.github.io/main/REAL-IPTV.apk",
-  "sha256": "b412f9617a3df118bac7d64a5a6667440a0f6df3f6cf31a1cf37abe3015c8503",
-  "size": 6740020,
-  "notes": "Tela de carregamento com o logo e o percentual."
+  "sha256": "0f322cd1d21bac8e37c9f3603b744d5c3b622e759aaaa41c0864b713f20d59b9",
+  "size": 6740116,
+  "notes": "Tela de carregamento com logo e percentual; na TV, tela cheia só com AO VIVO e o nome do canal."
 }
