@@ -2249,7 +2249,7 @@ function onUpdate(d) {
       if (a === 'now') { if (!(await SB.applyUpdate())) toast('Não foi possível atualizar agora. Será atualizado ao fechar o app.', 5000); }
     });
   } else if (d.state === 'none') { pill.classList.add('hidden'); toast('Você já está na versão mais nova (' + (d.current || VERSION) + ').'); }
-  else if (d.state === 'error') { pill.classList.add('hidden'); toast('Não foi possível verificar atualizações agora.'); }
+  else if (d.state === 'error') { pill.classList.add('hidden'); toast('Não foi possível atualizar agora' + (d.error ? ' (' + d.error + ')' : '') + '. Tente de novo em alguns minutos.', 9000); }
   else if (d.state === 'checking') toast('Procurando atualização...');
 }
 if (SB && SB.onUpdate) SB.onUpdate(onUpdate);

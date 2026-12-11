@@ -566,31 +566,45 @@ class MainActivity : Activity() {
                 if (info.optLong("versionCode", 0) <= versionCode()) { upd.put("state", "none"); if (manual) sendUpd(); return@execute }
                 upd.put("state", "downloading").put("version", info.optString("version")).put("notes", info.optString("notes")).put("progress", 0)
                 sendUpd()
-                val dir = File(getExternalFilesDir(null) ?: filesDir, "updates"); dir.mkdirs()
+                // baixa para a memória interna do app (funciona em qualquer aparelho) e tenta até 3 vezes
+                val dir = File(filesDir, "updates"); dir.mkdirs()
                 val dest = File(dir, "REAL-IPTV.apk")
-                val dl = openConn(info.getString("url"), "REAL-IPTV-Updater", 60000)
-                if (dl.responseCode != 200) throw Exception("HTTP ${dl.responseCode}")
-                val total = dl.contentLengthLong.takeIf { it > 0 } ?: info.optLong("size", 0)
-                val md = MessageDigest.getInstance("SHA-256")
-                var got = 0L; var last = 0L
-                dl.inputStream.use { ins ->
-                    dest.outputStream().use { out ->
-                        val buf = ByteArray(64 * 1024)
-                        while (true) {
-                            val n = ins.read(buf); if (n < 0) break
-                            out.write(buf, 0, n); md.update(buf, 0, n); got += n
-                            if (total > 0 && System.currentTimeMillis() - last > 700) { last = System.currentTimeMillis(); upd.put("progress", (got * 100 / total).toInt()); sendUpd() }
+                val want = info.optString("sha256", "")
+                var lastErr = ""
+                var ok = false
+                for (attempt in 1..3) {
+                    try {
+                        val link = info.getString("url") + (if (attempt > 1) (if (info.getString("url").contains("?")) "&" else "?") + "r=" + System.currentTimeMillis() else "")
+                        val dl = openConn(link, "REAL-IPTV-Updater", 60000)
+                        if (dl.responseCode != 200) throw Exception("servidor respondeu ${dl.responseCode}")
+                        val total = dl.contentLengthLong.takeIf { it > 0 } ?: info.optLong("size", 0)
+                        val md = MessageDigest.getInstance("SHA-256")
+                        var got = 0L; var last = 0L
+                        dl.inputStream.use { ins ->
+                            dest.outputStream().use { out ->
+                                val buf = ByteArray(64 * 1024)
+                                while (true) {
+                                    val n = ins.read(buf); if (n < 0) break
+                                    out.write(buf, 0, n); md.update(buf, 0, n); got += n
+                                    if (total > 0 && System.currentTimeMillis() - last > 700) { last = System.currentTimeMillis(); upd.put("progress", (got * 100 / total).toInt().coerceAtMost(99)); sendUpd() }
+                                }
+                            }
                         }
+                        val hex = md.digest().joinToString("") { String.format("%02x", it.toInt() and 0xff) }
+                        if (want.isNotEmpty() && !want.equals(hex, true)) throw Exception("arquivo diferente do esperado")
+                        ok = true; break
+                    } catch (e: Exception) {
+                        lastErr = (e.javaClass.simpleName + ": " + (e.message ?: "")).take(140)
+                        try { dest.delete() } catch (_: Exception) {}
+                        Thread.sleep(2000L * attempt)
                     }
                 }
-                val hex = md.digest().joinToString("") { String.format("%02x", it) }
-                val want = info.optString("sha256", "")
-                if (want.isNotEmpty() && !want.equals(hex, true)) { dest.delete(); throw Exception("arquivo corrompido") }
+                if (!ok) throw Exception(lastErr)
                 updFile = dest
                 upd.put("state", "ready").put("progress", 100)
                 sendUpd()
             } catch (e: Exception) {
-                upd.put("state", "error").put("error", e.message ?: "erro")
+                upd.put("state", "error").put("error", (e.message ?: e.javaClass.simpleName).take(160))
                 if (manual) sendUpd()
             } finally { updBusy = false }
         }
