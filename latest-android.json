@@ -1,8 +1,8 @@
 {
-  "version": "1.1.4",
-  "versionCode": 15,
-  "url": "https://raw.githubusercontent.com/realiptv/realiptv.github.io/f6f08bd71470d5467ea1ffc65d66d288e3d09a61/REAL-IPTV.apk",
-  "sha256": "d52925395a07e927f742b6e3f57004790e406850fd1fe7195caa4011d7dc42cf",
-  "size": 6740220,
-  "notes": "Estrela ao lado do nome dos canais favoritos."
+  "version": "1.1.5",
+  "versionCode": 16,
+  "url": "https://raw.githubusercontent.com/realiptv/realiptv.github.io/b16b862f10c846afc786607e81c6694249f26c26/REAL-IPTV.apk",
+  "sha256": "c0e84aac811126a73cf75b9a5ac2ad97924e2b0f4d6c1fe511673a39b5fa7d5f",
+  "size": 6741012,
+  "notes": "Nova tela inicial; Atualizar lista; Conta, Trocar lista e Sair em Configurações; atualização mais confiável."
 }
