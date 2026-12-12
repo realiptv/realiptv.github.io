@@ -2316,8 +2316,8 @@ function onUpdate(d) {
   } else if (d.state === 'ready') {
     pill.classList.add('hidden');
     if (updShownReady) return; updShownReady = true;
-    if (SB && SB.native) { openModal(`<h3>Atualização pronta</h3><p>A versão <b>${esc(d.version)}</b> do REAL IPTV foi baixada${d.notes ? ':<br>' + esc(d.notes) : '.'}<br><br>Na próxima tela, toque em <b>Instalar</b>. Sua lista e sua ativação continuam.</p><div class="mbtns"><button class="btn btn-primary" data-a="now">Instalar agora</button><button class="btn btn-ghost" data-a="later">Depois</button></div>`, false, async a => { closeModal(); if (a === 'now') SB.applyUpdate(); else updShownReady = false; }); return; }
-    openModal(`<h3>Atualização pronta</h3><p>A versão <b>${esc(d.version)}</b> do REAL IPTV foi baixada${d.notes ? ':<br>' + esc(d.notes) : '.'}<br><br>O app vai reiniciar em poucos segundos. Sua lista e sua ativação continuam.</p><div class="mbtns"><button class="btn btn-primary" data-a="now">Atualizar agora</button><button class="btn btn-ghost" data-a="later">Depois (atualiza ao fechar o app)</button></div>`, false, async a => {
+    if (SB && SB.native) { openModal(`<h3>Atualização pronta</h3><p>A versão <b>${esc(d.version)}</b> do REAL IPTV foi baixada.<br><br>Na próxima tela, toque em <b>Instalar</b>. Sua lista e sua ativação continuam.</p><div class="mbtns"><button class="btn btn-primary" data-a="now">Instalar agora</button><button class="btn btn-ghost" data-a="later">Depois</button></div>`, false, async a => { closeModal(); if (a === 'now') SB.applyUpdate(); else updShownReady = false; }); return; }
+    openModal(`<h3>Atualização pronta</h3><p>A versão <b>${esc(d.version)}</b> do REAL IPTV foi baixada.<br><br>O app vai reiniciar em poucos segundos. Sua lista e sua ativação continuam.</p><div class="mbtns"><button class="btn btn-primary" data-a="now">Atualizar agora</button><button class="btn btn-ghost" data-a="later">Depois (atualiza ao fechar o app)</button></div>`, false, async a => {
       closeModal();
       if (a === 'now') { if (!(await SB.applyUpdate())) toast('Não foi possível atualizar agora. Será atualizado ao fechar o app.', 5000); }
     });
