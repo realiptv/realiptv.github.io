@@ -16,11 +16,12 @@ jobs:
         with:
           gradle-version: '8.11.1'
       - name: Compilar
-        run: gradle -p android assembleRelease --no-daemon --stacktrace
+        run: gradle -p android assembleDiretoRelease bundleLojaRelease --no-daemon --stacktrace
       - name: Enviar o APK (sem assinatura) para o ramo apk-build
         run: |
-          APK=$(ls android/app/build/outputs/apk/release/*.apk | head -1)
-          mkdir /tmp/out && cp "$APK" /tmp/out/app-release-unsigned.apk
+          APK=$(ls android/app/build/outputs/apk/direto/release/*.apk | head -1)
+          AAB=$(ls android/app/build/outputs/bundle/lojaRelease/*.aab | head -1)
+          mkdir /tmp/out && cp "$APK" /tmp/out/app-release-unsigned.apk && cp "$AAB" /tmp/out/app-loja-release-unsigned.aab
           cd /tmp/out && git init -q -b apk-build && git add . \
             && git -c user.name="REAL IPTV build" -c user.email="build@users.noreply.github.com" commit -qm "APK ${GITHUB_SHA::7}" \
             && git push -f "https://x-access-token:${{ github.token }}@github.com/${GITHUB_REPOSITORY}.git" apk-build

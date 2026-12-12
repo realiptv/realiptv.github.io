@@ -22,6 +22,9 @@
 
   let updCb = null;
   window.__natUpd = d => { if (updCb) updCb(d); };
+  /* cobrança da loja (só na versão do Google Play) */
+  let storeCb = null, storeQ = [];
+  window.__natStore = d => { if (storeCb) storeCb(d); else storeQ.push(d); };
 
   /* ---------- Player nativo (ExoPlayer) com a mesma "cara" de um <video> ---------- */
   class NativeVideo extends EventTarget {
@@ -125,7 +128,12 @@
     epgFor: (tid, name, hours) => { try { return JSON.parse(N.epgFor(tid || '', name || '', hours || 12)); } catch (e) { return []; } },
     checkUpdate: () => N.checkUpdate(true),
     applyUpdate: async () => { N.applyUpdate(); return true; },
-    onUpdate: cb => { updCb = cb; }
+    onUpdate: cb => { updCb = cb; },
+    store: !!info.store,
+    storeBuy: () => { try { N.storeBuy(); } catch (e) {} },
+    storeRestore: () => { try { N.storeRestore(); } catch (e) {} },
+    storeConsume: t => { try { N.storeConsume(t); } catch (e) {} },
+    onStore: cb => { storeCb = cb; const q = storeQ; storeQ = []; q.forEach(cb); }
   };
 
   /* ---------- Controle remoto (TV): setas movem o foco, OK confirma ---------- */

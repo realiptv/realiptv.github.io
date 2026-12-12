@@ -15,6 +15,12 @@ android {
         versionName = "1.1.7"
     }
 
+    flavorDimensions += "canal"
+    productFlavors {
+        create("direto") { dimension = "canal"; buildConfigField("boolean", "STORE", "false") }   // site + Downloader (atualiza sozinho, Pix)
+        create("loja") { dimension = "canal"; buildConfigField("boolean", "STORE", "true") }      // Google Play (atualiza pela loja)
+    }
+
     buildTypes {
         release { isMinifyEnabled = false }   // assinado depois, fora do GitHub (a chave não fica pública)
     }
@@ -37,4 +43,5 @@ dependencies {
     implementation("org.jellyfin.media3:media3-ffmpeg-decoder:1.5.0+1")
     implementation("androidx.webkit:webkit:1.12.1")
     implementation("androidx.core:core-ktx:1.13.1")
+    "lojaImplementation"("com.android.billingclient:billing-ktx:7.1.1")
 }

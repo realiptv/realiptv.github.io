@@ -661,7 +661,7 @@ html.is-tv .player .vol,html.is-tv #fsBtn,html.is-tv #fitBtn,html.is-tv #pipBtn{
         </div>
         <div class="continue hidden" id="continueBox" style="display:none!important"><h3>Continuar assistindo</h3><div class="crow" id="continueRow"></div></div>
       </div>
-      <div class="home-ver">v1.9.14</div>
+      <div class="home-ver">v1.9.15</div>
     </div>
 
     <!-- TV AO VIVO -->
@@ -769,15 +769,15 @@ html.is-tv .player .vol,html.is-tv #fsBtn,html.is-tv #fitBtn,html.is-tv #pipBtn{
       <div class="act-title" id="actTitle">Seu período de teste terminou — ative o aplicativo</div>
       <div class="act-h">Como ativar?</div>
       <div class="act-steps">
-        <div class="act-step"><div class="n">1</div><div>Abra o app do seu banco e <span class="hl">escaneie o QR Code Pix</span> ao lado (ou use o Pix copia e cola)</div></div>
-        <div class="act-step"><div class="n">2</div><div>Confirme o pagamento da <span class="hl">anuidade</span> — <span id="actPrice"></span></div></div>
-        <div class="act-step"><div class="n">3</div><div>Aguarde de 1 a 2 minutos e toque em <span class="hl">Atualizar status</span> para liberar</div></div>
+        <div class="act-step"><div class="n">1</div><div id="actS1">Abra o app do seu banco e <span class="hl">escaneie o QR Code Pix</span> ao lado (ou use o Pix copia e cola)</div></div>
+        <div class="act-step"><div class="n">2</div><div id="actS2">Confirme o pagamento da <span class="hl">anuidade</span> — <span id="actPrice"></span></div></div>
+        <div class="act-step"><div class="n">3</div><div id="actS3">Aguarde de 1 a 2 minutos e toque em <span class="hl">Atualizar status</span> para liberar</div></div>
       </div>
       <div class="act-mac" id="actMac"></div>
       <div class="act-key" id="actKey"></div>
-      <div class="act-btns"><button class="btn btn-light" id="actRefresh">Atualizar status</button><button class="btn btn-ghost" id="actClose" style="border-radius:999px">Fechar</button></div>
+      <div class="act-btns"><button class="btn btn-primary hidden" id="actStore">Ativar agora</button><button class="btn btn-light" id="actRefresh">Atualizar status</button><button class="btn btn-ghost" id="actClose" style="border-radius:999px">Fechar</button></div>
     </div>
-    <div style="position:relative">
+    <div style="position:relative" id="actRight">
       <div class="sim-badge hidden" id="simBadge">SIMULAÇÃO — NÃO PAGUE</div>
       <div class="qr-card">
         <div class="pix"><svg width="20" height="20" viewBox="0 0 24 24" fill="#32bcad"><path d="M12 2l4.2 4.2-2.1 2.1L12 6.2 9.9 8.3 7.8 6.2zM2 12l4.2-4.2 2.1 2.1L6.2 12l2.1 2.1-2.1 2.1zm20 0l-4.2 4.2-2.1-2.1 2.1-2.1-2.1-2.1 2.1-2.1zM12 22l-4.2-4.2 2.1-2.1 2.1 2.1 2.1-2.1 2.1 2.1z"/></svg>Pague com Pix</div>
@@ -798,7 +798,7 @@ html.is-tv .player .vol,html.is-tv #fsBtn,html.is-tv #fitBtn,html.is-tv #pipBtn{
 <script>
 (() => {
 'use strict';
-const VERSION = '1.9.14';
+const VERSION = '1.9.16';
 
 /* ================= Utilidades ================= */
 const $ = s => document.querySelector(s);
@@ -1221,11 +1221,26 @@ async function showActivation(sim) {
   $('#simBadge').classList.toggle('hidden', !sim);
   $('#activate').classList.remove('hidden');
   clearInterval(actPoll);
+  const storeMode = !sim && SB && SB.store;
+  $('#actStore').classList.toggle('hidden', !storeMode);
+  $('#actRight').classList.toggle('hidden', !!storeMode);
+  if (storeMode) {
+    $('#actS1').innerHTML = 'Toque em <span class="hl">Ativar agora</span>';
+    $('#actS2').innerHTML = (SB.isTV ? 'Pague a <span class="hl">anuidade</span> pelo Google Play — ' : 'Escolha pagar pelo <span class="hl">Google Play</span> ou por <span class="hl">Pix</span> — ') + '<span id="actPrice">' + money(PAY.price) + ' por ano</span>';
+    $('#actS3').innerHTML = 'Pronto: o app é liberado sozinho' + (SB.isTV ? '' : ' (no Pix, em 1 a 2 minutos)');
+    setTimeout(() => { try { $('#actStore').focus(); } catch (e) {} }, 50);
+    startActPoll();
+    return;
+  }
   if (sim) { const code = pixPayload({ key: PAY.pixKey, name: PAY.pixName, city: PAY.pixCity, amount: PAY.price, txid: 'SB' + (DEV ? DEV.key : '') }); $('#pixCopy').dataset.code = code; drawQR(code); return; }
-  // Pix de verdade, gerado pelo Mercado Pago para este aparelho
+  await genPix({});
+  startActPoll();
+}
+// Pix de verdade, gerado pelo Mercado Pago para este aparelho (extra.ext = escolha de cobrança da loja)
+async function genPix(extra) {
   $('#qrBox').innerHTML = '<div class="spinner" style="border-color:rgba(0,0,0,.1);border-top-color:#0f766e"></div>';
   $('#pixCopy').dataset.code = '';
-  const r = DEV ? await api('/api/pay/pix', { method: 'POST', body: JSON.stringify({ mac: DEV.mac }) }) : { ok: false };
+  const r = DEV ? await api('/api/pay/pix', { method: 'POST', body: JSON.stringify({ mac: DEV.mac, ...extra }) }) : { ok: false };
   if (r.ok && r.data && (r.data.qrCodeBase64 || r.data.qrCode)) {
     $('#pixCopy').dataset.code = r.data.qrCode || '';
     if (r.data.amount) { PAY.price = +r.data.amount; $('#qrPrice').innerHTML = money(PAY.price) + ' <small>/ano</small>'; $('#actPrice').textContent = money(PAY.price) + ' por ano'; }
@@ -1236,9 +1251,36 @@ async function showActivation(sim) {
     else if (r.data && r.data.error === 'pagamento_nao_configurado') msg = 'Pagamento ainda não configurado.';
     $('#qrBox').innerHTML = `<div style="padding:20px;color:#b91c1c;font-weight:600">${esc(msg)}<br><span style="color:#555;font-weight:500;font-size:13px">Tente de novo em instantes ou fale com o suporte.</span></div>`;
   }
-  // Confere sozinho a cada 5 segundos enquanto a tela estiver aberta
+}
+// Confere sozinho a cada 5 segundos enquanto a tela estiver aberta
+function startActPoll() {
+  clearInterval(actPoll);
   actPoll = setInterval(async () => { if ($('#activate').classList.contains('hidden')) { clearInterval(actPoll); return; } if (await refreshStatus() && licenseState().mode === 'active' && LIC.st && LIC.st.status === 'active') { clearInterval(actPoll); toast('✓ Pagamento confirmado! Aplicativo ativado.', 5000); hideActivation(); renderTrial(); } }, 5000);
 }
+/* ---------- Versão da loja (Google Play): pagamento pelo Google ou, no celular, por Pix ---------- */
+async function onStoreEv(d) {
+  if (!d || !DEV) return;
+  if (d.type === 'purchase') {
+    const r = await api('/api/pay/google', { method: 'POST', body: JSON.stringify({ mac: DEV.mac, token: d.token, product: d.product, order: d.order }) });
+    if (r.ok && r.data) {
+      applyServerStatus(r.data);
+      SB.storeConsume(d.token);
+      if (licenseState().mode === 'active') { toast('✓ Pagamento confirmado! Aplicativo ativado.', 5000); hideActivation(); renderTrial(); }
+    } else toast('Pagamento recebido pelo Google. A liberação vai ser conferida de novo daqui a pouco.', 5000);
+  } else if (d.type === 'alternative') {
+    // o cliente escolheu pagar por Pix: mostra o QR Code do Mercado Pago ligado a esta escolha
+    $('#actRight').classList.remove('hidden'); $('#actStore').classList.add('hidden');
+    $('#actS1').innerHTML = 'Abra o app do seu banco e <span class="hl">escaneie o QR Code Pix</span> ao lado (ou use o Pix copia e cola)';
+    $('#actS2').innerHTML = 'Confirme o pagamento da <span class="hl">anuidade</span> — <span id="actPrice">' + money(PAY.price) + ' por ano</span>';
+    $('#actS3').innerHTML = 'Aguarde de 1 a 2 minutos: o app é liberado sozinho';
+    await genPix({ ext: d.ext, store: true });
+    try { $('#pixCopy').focus(); } catch (e) {}
+  } else if (d.type === 'pending') toast('Pagamento pendente no Google Play. Assim que for aprovado, o app é liberado.', 5000);
+  else if (d.type === 'cancel') toast('Pagamento cancelado.');
+  else if (d.type === 'error') toast(d.msg === 'produto_indisponivel' || d.msg === 'loja_indisponivel' ? 'Pagamento pela loja indisponível agora. Tente de novo em instantes.' : 'Não foi possível abrir o pagamento (' + (d.code ?? '') + ').', 5000);
+}
+if (SB && SB.store && SB.onStore) { SB.onStore(onStoreEv); setTimeout(() => SB.storeRestore(), 4000); }
+$('#actStore').addEventListener('click', () => { if (SB && SB.storeBuy) SB.storeBuy(); });
 function hideActivation() { $('#activate').classList.add('hidden'); clearInterval(actPoll); }
 $('#pixCopy').addEventListener('click', async e => { try { await navigator.clipboard.writeText(e.currentTarget.dataset.code); toast('✓ Código Pix copiado. Cole no app do banco em "Pix copia e cola".', 4500); } catch (err) { toast('Não foi possível copiar'); } });
 $('#actRefresh').addEventListener('click', async () => {
@@ -2209,7 +2251,7 @@ function renderSettings() {
   <div class="set-group"><h3>Sobre</h3>
     ${row('Tela de ativação', 'Ver como o cliente verá a tela de pagamento quando o teste de 7 dias acabar.', '<button class="btn btn-ghost btn-sm" id="simAct">Ver tela de ativação (simulação)</button>')}
     ${DEV ? row('Este aparelho', `MAC: ${esc(DEV.mac)} • Device key: ${esc(DEV.key)}`, '') : ''}
-    ${row('Atualizações', `Versão instalada: ${esc((SB && SB.appVersion) || VERSION)}. O app se atualiza sozinho quando há versão nova.`, '<button class="btn btn-ghost btn-sm" id="updCheck">Procurar atualização</button>')}
+    ${SB && SB.store ? row('Atualizações', `Versão instalada: ${esc(SB.appVersion || VERSION)}. O app é atualizado pela Google Play.`, '') : row('Atualizações', `Versão instalada: ${esc((SB && SB.appVersion) || VERSION)}. O app se atualiza sozinho quando há versão nova.`, '<button class="btn btn-ghost btn-sm" id="updCheck">Procurar atualização</button>')}
     ${row('REAL IPTV', `Versão ${VERSION} • Atalhos: Espaço (pausar), F (tela cheia), M (mudo), ←/→ (10s), ↑/↓ (canal), Esc (voltar), F11 (janela cheia).`, '')}
   </div>`;
   $$('#settingsPage [data-set]').forEach(el => el.addEventListener('change', () => {
@@ -2224,7 +2266,7 @@ function renderSettings() {
   $('#setAccount').onclick = () => go('account');
   $('#setLists').onclick = () => go('lists');
   $('#setExit').onclick = () => { if (SB && SB.quit) SB.quit(); else window.close(); };
-  $('#updCheck').onclick = () => { if (SB && SB.checkUpdate) SB.checkUpdate(); else toast('Disponível só no programa instalado.'); };
+  if ($('#updCheck')) $('#updCheck').onclick = () => { if (SB && SB.checkUpdate) SB.checkUpdate(); else toast('Disponível só no programa instalado.'); };
   $('#clrFav').onclick = async () => { if (await confirmBox('Limpar favoritos?', 'Todos os canais, filmes e séries favoritos serão removidos.', 'Limpar', true)) { S.favs.clear(); LS.set(K.FAVS, []); L.renderCats(); M.renderCats(); SR.renderCats(); renderSettings(); } };
   $('#clrProg').onclick = async () => { if (await confirmBox('Limpar histórico?', 'O "Continuar assistindo" e as marcações de assistido serão apagados.', 'Limpar', true)) { S.progress = {}; LS.set(K.PROG, {}); renderSettings(); } };
 }

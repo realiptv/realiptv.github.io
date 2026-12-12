@@ -69,6 +69,7 @@ class MainActivity : Activity() {
     private val main = Handler(Looper.getMainLooper())
     private val io = Executors.newCachedThreadPool()
     private var isTV = false
+    private lateinit var billing: StoreBilling
     private var inPip = false
     private var lastRect = intArrayOf(0, 0, 0, 0)
     private var wasReady = false
@@ -100,6 +101,7 @@ class MainActivity : Activity() {
         super.onCreate(savedInstanceState)
         window.addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
         isTV = detectTV()
+        billing = StoreBilling(this, isTV) { o -> js("window.__natStore&&window.__natStore($o)") }
         root = FrameLayout(this)
         // até a tela do app desenhar, mostra o logo (igual à tela de carregamento do app)
         root.background = getDrawable(R.drawable.splash)
@@ -155,8 +157,10 @@ class MainActivity : Activity() {
         web.loadUrl("$ORIGIN/assets/www/index.html")
         web.requestFocus()
 
-        main.postDelayed({ checkUpdate(false) }, 15000)
-        main.postDelayed(object : Runnable { override fun run() { checkUpdate(false); main.postDelayed(this, 3600_000) } }, 3600_000)
+        if (!BuildConfig.STORE) {   // na versão da loja, quem atualiza é o Google Play
+            main.postDelayed({ checkUpdate(false) }, 15000)
+            main.postDelayed(object : Runnable { override fun run() { checkUpdate(false); main.postDelayed(this, 3600_000) } }, 3600_000)
+        }
     }
 
     // "surface" = mais leve; "texture" = mais compatível (alguns Fire TV travam a imagem no modo surface)
@@ -267,6 +271,7 @@ class MainActivity : Activity() {
     }
 
     override fun onDestroy() {
+        billing.end()
         player?.release(); player = null
         web.destroy()
         super.onDestroy()
@@ -534,7 +539,7 @@ class MainActivity : Activity() {
         if (first == 0L) { first = System.currentTimeMillis(); prefs.edit().putLong("firstRun", first).apply() }
         val ver = try { packageManager.getPackageInfo(packageName, 0).versionName } catch (e: Exception) { "1.0.0" }
         return JSONObject().put("mac", mac).put("key", key).put("platform", if (isTV) "Android TV" else "Android")
-            .put("firstRun", first).put("isTV", isTV).put("version", ver)
+            .put("firstRun", first).put("isTV", isTV).put("version", ver).put("store", BuildConfig.STORE)
     }
 
     // ---------- Atualização automática ----------
@@ -554,6 +559,7 @@ class MainActivity : Activity() {
     } catch (e: Exception) { 0 }
 
     private fun checkUpdate(manual: Boolean) {
+        if (BuildConfig.STORE) return
         if (updBusy) { if (manual) sendUpd(); return }
         if (upd.optString("state") == "ready") { if (manual) sendUpd(); return }
         updBusy = true
@@ -677,6 +683,9 @@ class MainActivity : Activity() {
         @JavascriptInterface fun epgFor(tid: String, name: String, hours: Int): String = try { Epg.forChannel(tid, name, hours) } catch (e: Throwable) { "[]" }
         @JavascriptInterface fun epgPrepare(json: String) { epgWant = try { JSONObject(json) } catch (e: Exception) { JSONObject() } }
         @JavascriptInterface fun checkUpdate(manual: Boolean) { main.post { this@MainActivity.checkUpdate(manual) } }
-        @JavascriptInterface fun applyUpdate() { main.post { this@MainActivity.applyUpdate() } }
+        @JavascriptInterface fun applyUpdate() { if (!BuildConfig.STORE) main.post { this@MainActivity.applyUpdate() } }
+        @JavascriptInterface fun storeBuy() { main.post { billing.buy() } }
+        @JavascriptInterface fun storeRestore() { main.post { billing.restore() } }
+        @JavascriptInterface fun storeConsume(token: String) { main.post { billing.consume(token) } }
     }
 }
