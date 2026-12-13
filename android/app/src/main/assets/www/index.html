@@ -798,7 +798,7 @@ html.is-tv .player .vol,html.is-tv #fsBtn,html.is-tv #fitBtn,html.is-tv #pipBtn{
 <script>
 (() => {
 'use strict';
-const VERSION = '1.9.16';
+const VERSION = '1.9.17';
 
 /* ================= Utilidades ================= */
 const $ = s => document.querySelector(s);
@@ -806,7 +806,8 @@ const $$ = s => [...document.querySelectorAll(s)];
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const norm = s => String(s || '').normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase().trim();
 const fmt = n => Number(n || 0).toLocaleString('pt-BR');
-const initials = name => (String(name).replace(/[^\p{L}\p{N} ]/gu, '').trim().split(/\s+/).slice(0, 2).map(w => w[0]).join('') || 'TV').toUpperCase();
+const RX_NOT_ALNUM = (() => { try { return new RegExp('[^\\p{L}\\p{N} ]', 'gu'); } catch (e) { return /[^0-9A-Za-z\u00C0-\u024F ]/g; } })();   // TVs antigas não entendem \p{L}
+const initials = name => (String(name).replace(RX_NOT_ALNUM, '').trim().split(/\s+/).slice(0, 2).map(w => w[0]).join('') || 'TV').toUpperCase();
 const fmtTime = s => { if (!isFinite(s) || s < 0) s = 0; s = Math.floor(s); const h = Math.floor(s / 3600), m = Math.floor(s % 3600 / 60), x = s % 60; return (h ? h + ':' + String(m).padStart(2, '0') : m) + ':' + String(x).padStart(2, '0'); };
 const fmtDate = ms => new Date(ms).toLocaleDateString('pt-BR');
 function hue(str) { let h = 0; for (const c of String(str)) h = (h * 31 + c.charCodeAt(0)) >>> 0; return h % 360; }
@@ -847,9 +848,12 @@ const IDB = {
   del(k) { return this.op('readwrite', s => s.delete(k)); }
 };
 const memText = {}; // reserva caso o IndexedDB falhe
-async function putText(id, text) { memText[id] = text; try { await IDB.set('pl_' + id, text); return true; } catch (e) { return false; } }
-async function getText(id) { if (memText[id]) return memText[id]; try { return await IDB.get('pl_' + id); } catch (e) { return null; } }
-async function delText(id) { delete memText[id]; try { await IDB.del('pl_' + id); } catch (e) {} }
+// TVs com pouca memória (Samsung): não guarda a lista inteira no aparelho; ao abrir, baixa de novo do servidor
+const NO_LIST_CACHE = !!(window.streambox && window.streambox.noListCache);
+async function putText(id, text) { memText[id] = text; if (NO_LIST_CACHE) return true; try { await IDB.set('pl_' + id, text); return true; } catch (e) { return false; } }
+if (NO_LIST_CACHE) setTimeout(() => { try { LS.get(K.LISTS, []).forEach(l => { IDB.del('pl_' + l.id).catch(() => {}); }); } catch (e) {} }, 8000);   // libera o espaço da cópia antiga
+async function getText(id) { if (memText[id]) return memText[id]; if (NO_LIST_CACHE) return null; try { return await IDB.get('pl_' + id); } catch (e) { return null; } }
+async function delText(id) { delete memText[id]; LS.del('ord_' + id); LS.del('ordbusy_' + id); LS.del('ordpos_' + id); IDB.del('ord_' + id).catch(() => {}); try { await IDB.del('pl_' + id); } catch (e) {} }
 
 const DEFAULT_SETTINGS = { cfgVersion: 2, useListHost: true, liveMode: 'ffmpeg', liveBuffer: 15, ua: 'auto', timeout: 12, autoNext: true, resume: true, autoRefresh: true, sort: 'list', startView: 'home', epg: true, fsFit: 'zoom', videoMode: 'auto' };
 const settings = Object.assign({}, DEFAULT_SETTINGS, LS.get(K.SET, {}));
@@ -888,11 +892,15 @@ function parseM3U(text, baseUrl) {
 }
 // mesma leitura, em partes, para a tela de carregamento mostrar o progresso sem travar
 async function parseM3UAsync(text, baseUrl, onProg) {
-  text = String(text).replace(/^\uFEFF/, '');
-  const lines = text.split(/\r?\n/), out = []; let cur = null, extgrp = '';
-  for (let i = 0; i < lines.length; i++) {
-    if (i % 6000 === 0 && i) { if (onProg) onProg(i / lines.length); await new Promise(r => setTimeout(r, 0)); }
-    const line = lines[i].trim(); if (!line) continue;
+  text = String(text);
+  if (text.charCodeAt(0) === 0xFEFF) text = text.slice(1);
+  // lê linha por linha, sem copiar a lista inteira (listas de 70+ MB em TVs com pouca memória)
+  const N = text.length, out = []; let cur = null, extgrp = '', pos = 0, i = 0;
+  while (pos < N) {
+    let end = text.indexOf('\n', pos); if (end < 0) end = N;
+    const raw = text.slice(pos, end); pos = end + 1; i++;
+    if (i % 6000 === 0) { if (onProg) onProg(pos / N); await new Promise(r => setTimeout(r, 0)); }
+    const line = raw.trim(); if (!line) continue;
     const up = line.slice(0, 8).toUpperCase();
     if (up.startsWith('#EXTINF')) { cur = parseExtinf(line); continue; }
     if (up.startsWith('#EXTM3U')) { const h = parseAttrs(line.slice(7)); const g = h['url-tvg'] || h['x-tvg-url'] || ''; if (g) out.epgUrl = g.split(',')[0].trim(); continue; }
@@ -990,8 +998,39 @@ function epgUrl() {
   const x = S.meta && S.meta.url && xtreamInfo(S.meta.url);
   return x ? `${x.base}/xmltv.php?username=${encodeURIComponent(x.user)}&password=${encodeURIComponent(x.pass)}` : '';
 }
+/* Guia "sob demanda" (TVs com pouca memória): pede ao servidor Xtream só a programação de cada canal na tela */
+const EPGQ = { q: [], busy: 0, pend: new Set(), t: null };
+function epgShortId(url) { const m = String(url || '').split(/[?#]/)[0].match(/\/(\d+)(?:\.[a-z0-9]+)?$/i); return m ? m[1] : null; }
+function b64(s) { try { return decodeURIComponent(escape(atob(String(s || '')))); } catch (e) { return String(s || ''); } }
+function epgShortQueue(c) {
+  if (EPGQ.pend.has(c.url)) return; const id = epgShortId(c.url); if (!id) { EPG.cache.set(c.url, { t: Date.now(), v: null }); return; }
+  EPGQ.pend.add(c.url); EPGQ.q.push({ c, id }); epgShortPump();
+}
+function epgShortPump() {
+  while (EPGQ.busy < 3 && EPGQ.q.length) {
+    const { c, id } = EPGQ.q.shift(), x = EPG.short; EPGQ.busy++;
+    SB.fetchText(`${x.base}/player_api.php?username=${encodeURIComponent(x.user)}&password=${encodeURIComponent(x.pass)}&action=get_short_epg&stream_id=${id}&limit=6`).then(r => {
+      let v = null;
+      try {
+        const j = r && r.ok ? JSON.parse(r.text) : null, L2 = j && (j.epg_listings || j.listings) || [];
+        v = L2.map(p => [ (+p.start_timestamp || Date.parse(String(p.start).replace(' ', 'T'))) * (p.start_timestamp ? 1000 : 1), (+p.stop_timestamp || Date.parse(String(p.end || p.stop).replace(' ', 'T'))) * (p.stop_timestamp ? 1000 : 1), b64(p.title), b64(p.description) ])
+          .filter(p => p[0] && p[1] > p[0]).sort((a, b) => a[0] - b[0]);
+        if (!v.length) v = null;
+      } catch (e) { v = null; }
+      EPG.cache.set(c.url, { t: Date.now(), v });
+    }).catch(() => EPG.cache.set(c.url, { t: Date.now(), v: null })).then(() => {
+      EPGQ.busy--; EPGQ.pend.delete(c.url); epgShortPump();
+      clearTimeout(EPGQ.t); EPGQ.t = setTimeout(() => { if (S.view === 'live') { renderList(); updateNow(); } }, 400);
+    });
+  }
+}
 function epgFor(c) {
   if (!EPG.data || !c) return null;
+  if (EPG.short) {   // Samsung: programação pedida canal a canal, guardada por 15 min
+    const e = EPG.cache.get(c.url);
+    if (!e || Date.now() - e.t > 15 * 60000) { if (!e) EPG.cache.set(c.url, { t: Date.now(), v: null }); else e.t = Date.now(); epgShortQueue(c); }
+    return e ? e.v : null;
+  }
   if (EPG.native) {   // Android: o guia fica no app nativo; pede só o canal que está na tela
     let e = EPG.cache.get(c.url);
     if (!e || Date.now() - e.t > 10 * 60000) { const v = SB.epgFor(c.tid || '', c.name || '', 10); e = { t: Date.now(), v: v && v.length ? v : null }; EPG.cache.set(c.url, e); }
@@ -1035,6 +1074,13 @@ function epgChanged() {
 }
 async function loadEpg(force) {
   if (!settings.epg || EPG.loading || !SB || !SB.epgLoad) return;
+  if (SB.epgShort) {   // Samsung: guia sob demanda (listas Xtream)
+    const x = S.meta && S.meta.url && xtreamInfo(S.meta.url);
+    if (!x) { if (force) toast('O guia nesta TV funciona com listas de painel (usuário e senha).', 4000); return; }
+    EPG.short = x; EPG.cache = new Map(); EPG.data = { short: 1 }; epgChanged();
+    if (force) toast('✓ Guia ativado: a programação aparece conforme você navega pelos canais.', 4000);
+    return;
+  }
   const url = epgUrl(); if (!url) { if (force) toast('Esta lista não tem guia de programação.'); return; }
   const live = S.liveIdx.map(i => S.channels[i]);
   EPG.loading = true; if (force) toast('Baixando o guia de programação...', 20000);
@@ -1056,7 +1102,7 @@ setInterval(() => loadEpg(false), 3 * 3600e3);
 
 const GPX = 5; // pixels por minuto na grade
 function openGuide() {
-  const chans = []; for (const i of L.filtered) { if (chans.length >= (EPG.native ? 150 : 400)) break; const c = S.channels[i]; if (epgFor(c)) chans.push(c); }
+  const chans = []; let seen = 0; for (const i of L.filtered) { if (chans.length >= (EPG.native ? 150 : 400) || (EPG.short && ++seen > 60)) break; const c = S.channels[i]; if (epgFor(c)) chans.push(c); }
   const t0 = Math.floor(Date.now() / 1800000) * 1800000, t1 = t0 + 8 * 3600e3;
   const W = (t1 - t0) / 60000 * GPX;
   let times = '<div class="corner"></div>';
@@ -1372,6 +1418,15 @@ function makeSection(name, opts) {
   return {
     name, cat: '__all', query: '', filtered: [], groups: [], groupMap: new Map(), grid: null,
     reset() { this.cat = '__all'; this.query = ''; this.groups = []; this.groupMap = new Map(); for (const it of opts.items()) { const g = opts.group(it); if (!this.groupMap.has(g)) this.groupMap.set(g, []); this.groupMap.get(g).push(it); } this.groups = [...this.groupMap.keys()]; this.renderCats(); this.apply(); },
+    reorder(catRank) {   // reorganiza as categorias na ordem do painel, mantendo a categoria aberta
+      const label = this.cat.startsWith('g:') ? this.catLabel() : null;
+      this.groupMap = new Map(); for (const it of opts.items()) { const g = opts.group(it); if (!this.groupMap.has(g)) this.groupMap.set(g, []); this.groupMap.get(g).push(it); }
+      const ks = [...this.groupMap.keys()], pos = new Map(ks.map((g, n) => [g, n]));
+      const rk = g => { const r = catRank && catRank.get(norm(g)); return r === undefined ? 1e9 + pos.get(g) : r; };
+      this.groups = ks.sort((a, b) => rk(a) - rk(b));
+      if (label != null) { const n = this.groups.indexOf(label); this.cat = n < 0 ? '__all' : 'g:' + n; }
+      this.renderCats(); this.apply(false);
+    },
     catLabel() { if (this.cat === '__all') return opts.allLabel; if (this.cat === '__fav') return 'Favoritos'; if (this.cat === '__cont') return 'Continuar assistindo'; return this.groups[+this.cat.slice(2)] || ''; },
     renderCats() {
       const box = $(opts.catsEl); const f = norm(($(`.catFilter[data-for="${name}"]`) || {}).value);
@@ -2101,11 +2156,104 @@ function applyList(rec, parsed) {
   S.epgSrc = parsed.epgUrl || ''; EPG.data = null; EPG.byName = {}; setTimeout(() => loadEpg(false), 1200);
   $('#homeBg').dataset.for = '';
   loadAccount();
+  useListOrder(rec);
 }
+/* Ordem oficial da lista (listas de painel Xtream): categorias, canais, filmes e séries na mesma ordem
+   que o fornecedor definiu no painel — igual aos outros aplicativos. Fica guardada para abrir já na ordem certa. */
+const streamIdOf = url => { const m = /\/(\d+)(?:\.[a-z0-9]+)?(?:[?#].*)?$/i.exec(url || ''); return m ? m[1] : null; };
+function applyListOrder(rec, o) {
+  if (!o || S.meta !== rec) return;
+  try {
+    const rankOf = arr => { const m = new Map(); (arr || []).forEach((v, n) => { if (!m.has(v)) m.set(v, n); }); return m; };
+    const sortIdx = (idx, ids) => {
+      if (!ids || !ids.length) return idx;
+      const rk = rankOf(ids), pos = new Map(idx.map((i, n) => [i, n]));
+      const r = i => { const v = rk.get(streamIdOf(S.channels[i].url)); return v === undefined ? 1e9 + pos.get(i) : v; };
+      return idx.slice().sort((a, b) => r(a) - r(b));
+    };
+    if (o.covers) for (const sr of S.series) { const cov = o.covers[coverKey(sr.name)]; if (cov) sr.logo = cov; }
+    S.liveIdx = sortIdx(S.liveIdx, o.live); S.movieIdx = sortIdx(S.movieIdx, o.movies);
+    if (o.series && o.series.length) {
+      const rk = rankOf(o.series), pos = new Map(S.series.map((x, n) => [x, n]));
+      const r = x => { const v = rk.get(coverKey(x.name)); return v === undefined ? 1e9 + pos.get(x) : v; };
+      S.series = S.series.slice().sort((a, b) => r(a) - r(b));
+    }
+    const cr = a => a && a.length ? rankOf(a) : null;
+    L.reorder(cr(o.catLive)); M.reorder(cr(o.catMovies)); SR.reorder(cr(o.catSeries));
+    if (S.view === 'live') renderList();
+  } catch (e) {}
+}
+// a ordem do fornecedor é buscada UMA vez e guardada no aparelho; nas próximas aberturas só é aplicada.
+// Só busca de novo quando o cliente toca em "Atualizar lista".
+let ORD_FORCE = false;
+// a ordem do fornecedor é buscada UMA vez, em pedaços (uma categoria por vez), e guardada no aparelho.
+// O progresso é salvo a cada categoria: se o aparelho fechar no meio, continua de onde parou (e pula a categoria que travou).
+// Só busca de novo quando o cliente toca em "Atualizar lista".
+async function useListOrder(rec) {
+  let o = null; try { o = await IDB.get('ord_' + rec.id); } catch (e) {}
+  const force = ORD_FORCE; ORD_FORCE = false;
+  if (force || (o && o.v !== 3)) { o = null; LS.del('ordpos_' + rec.id); }
+  LS.del('ord_' + rec.id); LS.del('ordbusy_' + rec.id);   // restos da versão anterior
+  if (o && S.meta === rec) { applyListOrder(rec, o); if (o.done) return; }
+  setTimeout(() => loadListOrder(rec, o), 6000);   // espera o app ficar livre
+}
+const jsonStr = x => { try { return JSON.parse('"' + x + '"'); } catch (e) { return x; } };
+async function loadListOrder(rec, o) {
+  if (!rec || !rec.url || !SB || !SB.fetchText || S.meta !== rec) return;
+  const x = xtreamInfo(rec.url); if (!x) return;
+  const url = q => `${x.base}/player_api.php?username=${encodeURIComponent(x.user)}&password=${encodeURIComponent(x.pass)}&action=${q}`;
+  const get = q => SB.fetchText(url(q)).then(r => r && r.ok ? r.text || '' : null).catch(() => null);
+  const wait = ms => new Promise(r => setTimeout(r, ms));
+  const posKey = 'ordpos_' + rec.id;
+  const save = async () => { try { await IDB.set('ord_' + rec.id, o); } catch (e) {} };
+  if (!o) {
+    toast('Organizando a lista na ordem do fornecedor (só desta vez)...', 6000);
+    o = { v: 3, done: false, live: [], movies: [], series: [], covers: {} };
+    const cats = async q => { const t = await get(q); if (!t) return []; try { const j = JSON.parse(t); return Array.isArray(j) ? j.filter(c => c && c.category_name).map(c => ({ id: String(c.category_id), n: norm(c.category_name) })) : []; } catch (e) { return []; } };
+    o.cl = await cats('get_live_categories'); if (S.meta !== rec) return;
+    o.cm = S.movieIdx.length ? await cats('get_vod_categories') : []; if (S.meta !== rec) return;
+    o.cs = S.series.length ? await cats('get_series_categories') : []; if (S.meta !== rec) return;
+    o.catLive = o.cl.map(c => c.n); o.catMovies = o.cm.map(c => c.n); o.catSeries = o.cs.map(c => c.n);
+    o.k = 0; o.i = 0;
+    await save(); applyListOrder(rec, o);
+  }
+  // se a última tentativa fechou o app no meio de uma categoria, pula ela
+  const last = LS.get(posKey, null);
+  if (last && last.k === o.k && last.i === o.i) o.i++;
+  const steps = [['cl', 'get_live_streams', 'live'], ['cm', 'get_vod_streams', 'movies'], ['cs', 'get_series', 'series']];
+  for (; o.k < steps.length; o.k++, o.i = 0) {
+    const [ck, action, kind] = steps[o.k], list = o[ck] || [];
+    for (; o.i < list.length; o.i++) {
+      if (S.meta !== rec) return;
+      LS.set(posKey, { k: o.k, i: o.i });   // marca a categoria em andamento
+      const t = await get(`${action}&category_id=${encodeURIComponent(list[o.i].id)}`);
+      if (S.meta !== rec) return;
+      if (t) {
+        if (kind === 'series') {
+          const rx = /"name"\s*:\s*"((?:[^"\\]|\\.)*)"[\s\S]*?"cover"\s*:\s*"((?:[^"\\]|\\.)*)"/g; let m;
+          while ((m = rx.exec(t))) { const k = coverKey(jsonStr(m[1])); if (!k) continue; o.series.push(k); const cov = jsonStr(m[2]); if (cov && !o.covers[k]) o.covers[k] = cov; }
+        } else {
+          const rx = /"stream_id"\s*:\s*"?(\d+)/g; let m;
+          while ((m = rx.exec(t))) o[kind].push(m[1]);
+        }
+      }
+      await save();
+      await wait(250);
+    }
+    applyListOrder(rec, o);
+  }
+  o.done = true; LS.del(posKey);
+  await save(); applyListOrder(rec, o);
+}
+const coverKey = n => norm(n).replace(/\(\s*\d{4}\s*\)|\[\s*\d{4}\s*\]|[-–]\s*\d{4}\s*$/g, '').replace(/[^a-z0-9]+/g, '');
 async function activateList(id, silent, onProg) {
   const rec = S.lists.find(l => l.id === id); if (!rec) return false;
   if (onProg) onProg(0, 'Abrindo sua lista...');
-  const text = await getText(id);
+  let text = await getText(id);
+  if (!text && rec.url) {   // lista não guardada no aparelho: baixa de novo do servidor
+    if (onProg) onProg(0.02, 'Baixando sua lista...');
+    try { text = await fetchPlaylist(rec.url); if (NO_LIST_CACHE) rec.savedAt = Date.now(); else memText[id] = text; } catch (e) { toast('Não foi possível baixar a lista: ' + String(e.message || e).replace(/<[^>]+>/g, ''), 6000); return false; }
+  }
   if (!text) { toast('Não encontrei o conteúdo dessa lista salvo. Atualize ou adicione de novo.', 4000); return false; }
   try {
     let parsed;
@@ -2115,6 +2263,8 @@ async function activateList(id, silent, onProg) {
       if (!parsed.length) parsed = checkText(text, rec.url);
       onProg(0.85, 'Organizando categorias...'); await new Promise(r => setTimeout(r, 30));
     } else parsed = checkText(text, rec.url);
+    if (NO_LIST_CACHE) delete memText[id];   // TV: libera a memória do texto da lista
+    text = null;
     applyList(rec, parsed);
     if (onProg) onProg(0.97, 'Quase pronto...');
   } catch (e) { toast('Essa lista salva está com problema.'); return false; }
@@ -2134,7 +2284,7 @@ async function refreshList(rec, quiet) {
 async function refreshActive(show) {
   const rec = S.meta; if (!rec) return;
   if (!rec.url) { await activateList(rec.id, true); renderHome(); toast('Lista recarregada'); return; }
-  if (await refreshList(rec, !show)) { await activateList(rec.id, true); if (S.view === 'home') renderHome(); toast('✓ Lista atualizada'); }
+  if (await refreshList(rec, !show)) { ORD_FORCE = true; await activateList(rec.id, true); if (S.view === 'home') renderHome(); toast('✓ Lista atualizada'); }
 }
 function renderLists() {
   $('#listsPage').innerHTML = `<div class="page-head"><h2>Minhas listas</h2><button class="btn btn-primary" id="addListBtn">+ Adicionar lista</button></div>
@@ -2412,7 +2562,7 @@ setTimeout(() => { if ($('#boot')) bootDone(); }, 60000);   // segurança: nunca
     bootDone();
     if (settings.startView === 'live') go('live');
     const rec = S.meta;
-    if (settings.autoRefresh && rec.url && Date.now() - rec.savedAt > 20 * 3600e3) {
+    if (!NO_LIST_CACHE && settings.autoRefresh && rec.url && Date.now() - rec.savedAt > 20 * 3600e3) {
       refreshList(rec, true).then(ok => { if (ok && S.meta === rec && !P) { activateList(rec.id, true).then(() => { if (S.view === 'home') renderHome(); toast('✓ Lista atualizada automaticamente'); }); } });
     }
     return;

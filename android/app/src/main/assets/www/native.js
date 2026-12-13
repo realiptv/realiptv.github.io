@@ -11,7 +11,7 @@
     H.classList.add('is-tv');
     // TV: desenha a tela como num monitor de PC (1366 de largura) e amplia para a TV
     const m = document.querySelector('meta[name=viewport]');
-    if (m) m.setAttribute('content', 'width=1366, user-scalable=no');
+    if (m && !window.__noViewport) m.setAttribute('content', 'width=1366, user-scalable=no');   // Samsung: a tela já é 1920, não amplia
   }
   const NAT = location.origin + '/native';
 
@@ -189,8 +189,13 @@
       let main, cross;
       if (dir === 'down') { if (b.top < a.bottom - 4 && by <= ay + 2) continue; main = by - ay; cross = Math.abs(bx - ax); }
       else if (dir === 'up') { if (b.bottom > a.top + 4 && by >= ay - 2) continue; main = ay - by; cross = Math.abs(bx - ax); }
-      else if (dir === 'right') { if (b.left < a.right - 4 && bx <= ax + 2) continue; main = bx - ax; cross = Math.abs(by - ay); }
-      else { if (b.right > a.left + 4 && bx >= ax - 2) continue; main = ax - bx; cross = Math.abs(by - ay); }
+      else if (dir === 'right' || dir === 'left') {
+        // para os lados: só o que está realmente ao lado (não embaixo), e quem está na mesma linha ganha
+        if (dir === 'right' ? b.left < a.right - 4 : b.right > a.left + 4) continue;
+        main = dir === 'right' ? b.left - a.right + 1 : a.left - b.right + 1;
+        const sameRow = b.top < a.bottom - 2 && b.bottom > a.top + 2;
+        cross = sameRow ? 0 : Math.abs(by - ay) + 400;
+      }
       if (main <= 0) continue;
       const d = main + cross * 2.2;
       if (d < bestD) { bestD = d; best = el; }
@@ -253,7 +258,15 @@
       return; // esquerda/direita: o próprio app avança/volta 10s
     }
     if (dir) {
-      if (typing && (dir === 'left' || dir === 'right')) return;
+      // campo de texto: as setas para os lados andam no texto; no começo/fim do texto, pulam para o campo vizinho
+      if (typing && (dir === 'left' || dir === 'right')) {
+        let atEdge = true;
+        try {
+          const v = ae.value || '', st = ae.selectionStart, en = ae.selectionEnd;
+          if (st !== null && st !== undefined && tag !== 'select') atEdge = dir === 'right' ? (en >= v.length) : (st <= 0);
+        } catch (x) { atEdge = true; }   // campos de URL/e-mail não informam o cursor: pula direto
+        if (!atEdge) return;
+      }
       e.preventDefault(); e.stopImmediatePropagation();
       // TV ao vivo: regras fixas entre categorias, filtro (Todos/SD/HD/FHD) e canais
       if (ae && app.S.view === 'live' && scope() === document.body) {
