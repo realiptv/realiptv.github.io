@@ -1,0 +1,164 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Ativar REAL IPTV</title>
+<meta name="description" content="Ative o REAL IPTV na sua TV pagando a anuidade com Pix pelo celular.">
+<link rel="icon" href="../favicon.png">
+<style>
+:root{--bg:#0a0c11;--panel:#11141c;--panel2:#161a24;--line:#232938;--text:#eef1f7;--muted:#9aa3b5;--orange:#ff7a00;--orange2:#ffb347;--green:#16a34a;--red:#f87171}
+*{box-sizing:border-box;margin:0;padding:0}
+html,body{background:var(--bg);color:var(--text);font:16px/1.5 system-ui,-apple-system,"Segoe UI",Roboto,Ubuntu,sans-serif;-webkit-font-smoothing:antialiased}
+.wrap{max-width:460px;margin:0 auto;padding:22px 18px 40px}
+.brand{display:flex;align-items:center;justify-content:center;margin:6px 0 18px}
+.brand img{height:64px}
+h1{font-size:25px;text-align:center;letter-spacing:-.3px}
+.lead{color:var(--muted);text-align:center;margin:6px 0 22px;font-size:15px}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:18px;padding:22px}
+label{display:block;font-weight:700;font-size:14px;margin-bottom:6px}
+.hint{color:var(--muted);font-size:13px;margin-top:6px}
+input{width:100%;background:var(--panel2);border:1px solid var(--line);border-radius:12px;padding:14px;color:#fff;font:600 19px ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;letter-spacing:1px;text-transform:uppercase;outline:none}
+input:focus{border-color:var(--orange)}
+.btn{display:flex;align-items:center;justify-content:center;gap:9px;width:100%;border:0;border-radius:12px;padding:15px 20px;font:800 16px system-ui,sans-serif;color:#fff;cursor:pointer;margin-top:16px;background:linear-gradient(135deg,#ff8a00,#ff5a00);box-shadow:0 8px 26px rgba(255,106,0,.28)}
+.btn:disabled{opacity:.6;cursor:default}
+.btn.sec{background:var(--panel2);border:1px solid var(--line);box-shadow:none}
+.price{text-align:center;margin:18px 0 0;color:var(--muted);font-size:14px}
+.price b{color:#fff;font-size:22px}
+.err{color:var(--red);font-weight:600;margin-top:12px;font-size:14px;text-align:center}
+.qr{background:#fff;border-radius:14px;padding:12px;width:240px;height:240px;margin:6px auto 0;display:flex;align-items:center;justify-content:center}
+.qr img{width:100%;height:100%}
+.amt{text-align:center;font-size:26px;font-weight:800;margin-top:12px}
+.steps{color:#c9cfdc;font-size:14.5px;margin:4px 0 14px;padding-left:20px}
+.steps li{margin:4px 0}
+.wait{display:flex;align-items:center;justify-content:center;gap:10px;color:var(--orange2);font-weight:600;margin-top:16px;font-size:14.5px}
+.spin{width:18px;height:18px;border:3px solid rgba(255,179,71,.25);border-top-color:var(--orange2);border-radius:50%;animation:s 1s linear infinite}
+@keyframes s{to{transform:rotate(360deg)}}
+.ok{text-align:center}
+.ok .big{width:74px;height:74px;border-radius:50%;background:rgba(22,163,74,.15);border:2px solid var(--green);display:flex;align-items:center;justify-content:center;margin:4px auto 14px;font-size:38px;color:#4ade80}
+.ok h2{font-size:22px}
+.ok p{color:#c9cfdc;margin-top:8px}
+.mac{font:600 14px ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;color:var(--muted);text-align:center;margin-bottom:12px}
+.info{background:rgba(255,122,0,.08);border:1px solid rgba(255,122,0,.3);border-radius:12px;padding:10px 12px;font-size:14px;color:#ffd9b0;margin-bottom:14px;text-align:center}
+.hidden{display:none!important}
+footer{text-align:center;color:var(--muted);font-size:13px;margin-top:24px}
+footer a{color:var(--muted)}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="brand"><img src="../logo.png" alt="REAL IPTV"></div>
+  <h1>Ativar REAL IPTV</h1>
+  <p class="lead">Pague a anuidade com Pix e o app é liberado sozinho na sua TV.</p>
+
+  <!-- 1. MAC -->
+  <div class="card" id="stepMac">
+    <label for="mac">MAC do aparelho</label>
+    <input id="mac" inputmode="text" autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="00:00:00:00:00:00" maxlength="17">
+    <div class="hint">Aparece na tela de ativação do app, na TV.</div>
+    <button class="btn" id="go">Gerar Pix</button>
+    <div class="err hidden" id="err"></div>
+    <div class="price">Anuidade: <b>R$ 20,00</b> por ano · 1 aparelho</div>
+  </div>
+
+  <!-- 2. Pix -->
+  <div class="card hidden" id="stepPix">
+    <div class="mac" id="macShow"></div>
+    <div class="info hidden" id="actInfo"></div>
+    <ol class="steps">
+      <li>Abra o app do seu banco e escolha <b>Pix</b>.</li>
+      <li>Toque em <b>Copiar código</b> abaixo e use o <b>Pix copia e cola</b> (ou escaneie o QR de outro aparelho).</li>
+      <li>Confirme o pagamento. Pronto!</li>
+    </ol>
+    <div class="qr" id="qr"></div>
+    <div class="amt" id="amt"></div>
+    <button class="btn" id="copy">Copiar código Pix</button>
+    <div class="wait"><div class="spin"></div>Aguardando o pagamento...</div>
+    <button class="btn sec" id="back">Trocar o MAC</button>
+  </div>
+
+  <!-- 3. Pronto -->
+  <div class="card ok hidden" id="stepOk">
+    <div class="big">✓</div>
+    <h2>Pronto! Seu REAL IPTV está ativado</h2>
+    <p id="okUntil"></p>
+    <p>Pode voltar para a TV: o app é liberado sozinho em instantes.</p>
+  </div>
+
+  <footer>Dúvidas: <a href="mailto:narradorcoringao@gmail.com">narradorcoringao@gmail.com</a> · <a href="../privacidade/">Privacidade</a></footer>
+</div>
+<script>
+(function () {
+  var SERVER = 'https://streambox-ativacao.netlify.app';
+  var $ = function (id) { return document.getElementById(id); };
+  var mac = '', code = '', poll = null, before = 0;
+
+  function fmtMac(v) {
+    var h = String(v || '').toUpperCase().replace(/[^0-9A-F]/g, '').slice(0, 12);
+    return h.replace(/(..)(?=.)/g, '$1:');
+  }
+  function money(n) { return 'R$ ' + Number(n).toFixed(2).replace('.', ','); }
+  function dateBR(s) { var d = new Date(s); return isNaN(d) ? '' : d.toLocaleDateString('pt-BR'); }
+  function showErr(t) { $('err').textContent = t; $('err').classList.remove('hidden'); }
+  function call(path, opts) {
+    return fetch(SERVER + path, opts).then(function (r) {
+      return r.json().catch(function () { return null; }).then(function (j) { return { ok: r.ok, status: r.status, data: j }; });
+    }).catch(function () { return { ok: false, status: 0, data: null }; });
+  }
+  function activeUntil(st) { return st && st.activeUntil ? Date.parse(st.activeUntil) || 0 : 0; }
+
+  $('mac').addEventListener('input', function () { var c = fmtMac(this.value); if (c !== this.value) this.value = c; $('err').classList.add('hidden'); });
+  var q = new URLSearchParams(location.search);
+  if (q.get('mac')) $('mac').value = fmtMac(q.get('mac'));
+
+  $('go').addEventListener('click', function () {
+    mac = fmtMac($('mac').value);
+    if (mac.length !== 17) { showErr('Digite o MAC completo, como aparece na TV.'); return; }
+    var b = $('go'); b.disabled = true; b.textContent = 'Gerando Pix...';
+    call('/api/device/status?mac=' + encodeURIComponent(mac)).then(function (st) {
+      if (st.status === 404) throw { msg: 'MAC não encontrado. Abra o app na TV, confira o MAC e tente de novo.' };
+      if (!st.ok) throw { msg: st.status === 0 ? 'Sem conexão. Confira a internet e tente de novo.' : 'Não foi possível consultar agora. Tente de novo.' };
+      if (st.data && st.data.status === 'blocked') throw { msg: 'Este aparelho está bloqueado. Fale com o suporte.' };
+      before = activeUntil(st.data);
+      var info = $('actInfo');
+      if (before > Date.now()) { info.textContent = 'Este aparelho já está ativo até ' + dateBR(st.data.activeUntil) + '. Pagando agora, você renova por mais 1 ano.'; info.classList.remove('hidden'); }
+      else info.classList.add('hidden');
+      return call('/api/pay/pix', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ mac: mac }) });
+    }).then(function (r) {
+      if (!r.ok || !r.data || !(r.data.qrCodeBase64 || r.data.qrCode)) throw { msg: (r.data && r.data.message) || 'Não foi possível gerar o Pix agora. Tente de novo em instantes.' };
+      code = r.data.qrCode || '';
+      $('qr').innerHTML = r.data.qrCodeBase64 ? '<img alt="QR Code Pix" src="data:image/png;base64,' + r.data.qrCodeBase64 + '">' : '';
+      $('qr').classList.toggle('hidden', !r.data.qrCodeBase64);
+      $('amt').textContent = money(r.data.amount || 20);
+      $('macShow').textContent = 'MAC: ' + mac;
+      $('stepMac').classList.add('hidden'); $('stepPix').classList.remove('hidden');
+      startPoll();
+    }).catch(function (e) { showErr((e && e.msg) || 'Algo deu errado. Tente de novo.'); })
+      .then(function () { b.disabled = false; b.textContent = 'Gerar Pix'; });
+  });
+
+  $('copy').addEventListener('click', function () {
+    var b = this, done = function () { b.textContent = '✓ Código copiado!'; setTimeout(function () { b.textContent = 'Copiar código Pix'; }, 2500); };
+    if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(code).then(done, fallback); else fallback();
+    function fallback() { var t = document.createElement('textarea'); t.value = code; document.body.appendChild(t); t.select(); try { document.execCommand('copy'); done(); } catch (e) {} t.remove(); }
+  });
+  $('back').addEventListener('click', function () { clearInterval(poll); $('stepPix').classList.add('hidden'); $('stepMac').classList.remove('hidden'); });
+
+  function startPoll() {
+    clearInterval(poll);
+    poll = setInterval(function () {
+      call('/api/device/status?mac=' + encodeURIComponent(mac)).then(function (st) {
+        if (!st.ok || !st.data) return;
+        var u = activeUntil(st.data);
+        if (st.data.status === 'active' && u > Date.now() && u > before) {
+          clearInterval(poll);
+          $('okUntil').textContent = 'Válido até ' + dateBR(st.data.activeUntil) + '.';
+          $('stepPix').classList.add('hidden'); $('stepOk').classList.remove('hidden');
+        }
+      });
+    }, 5000);
+  }
+})();
+</script>
+</body>
+</html>
