@@ -1,0 +1,96 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>REAL IPTV - teste MSX</title>
+<style>
+html,body{margin:0;background:#0a0c11;color:#eef1f7;font:22px/1.4 sans-serif}
+.wrap{padding:30px 50px}
+h1{font-size:34px;margin:0 0 6px;color:#ff9a2e}
+.sub{color:#9aa3b5;margin-bottom:18px}
+table{border-collapse:collapse;width:100%}
+td{padding:7px 10px;border-bottom:1px solid #232938;vertical-align:top}
+td.n{width:52%;color:#c9cfdc}
+.ok{color:#4ade80;font-weight:bold}
+.no{color:#f87171;font-weight:bold}
+.wt{color:#ffb347}
+.vids{position:absolute;right:50px;top:30px;width:420px}
+video{width:420px;height:236px;background:#000;display:block;margin-bottom:10px}
+.cap{font-size:16px;color:#9aa3b5;margin:-6px 0 12px}
+#key{margin-top:14px;font-size:20px;color:#ffb347}
+.left{width:calc(100% - 500px)}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="left">
+    <h1>REAL IPTV — teste da TV</h1>
+    <div class="sub">Espere uns 20 segundos e tire uma foto desta tela para o Claude.</div>
+    <table id="t"></table>
+    <div id="key">Aperte as setas, OK e Voltar do controle: aparece aqui</div>
+  </div>
+  <div class="vids">
+    <video id="v1" muted autoplay playsinline></video><div class="cap">Vídeo 1: HLS (https)</div>
+    <video id="v2" muted autoplay playsinline></video><div class="cap">Vídeo 2: MP4 (http)</div>
+    <video id="v3" muted autoplay playsinline></video><div class="cap">Vídeo 3: HLS pelo hls.js</div>
+  </div>
+</div>
+<script src="hls.min.js"></script>
+<script>
+(function () {
+  var t = document.getElementById('t');
+  function row(name) { var tr = document.createElement('tr'); tr.innerHTML = '<td class="n"></td><td class="r wt">testando...</td>'; tr.firstChild.textContent = name; t.appendChild(tr); return tr.lastChild; }
+  function set(td, ok, txt) { td.className = 'r ' + (ok ? 'ok' : 'no'); td.textContent = (ok ? 'OK ' : 'NÃO ') + (txt || ''); }
+
+  var ua = navigator.userAgent, m = /Chrome\/(\d+)/.exec(ua);
+  set(row('Navegador'), true, (m ? 'Chrome ' + m[1] : ua.slice(0, 60)) + ' · tela ' + screen.width + 'x' + screen.height + ' · janela ' + innerWidth + 'x' + innerHeight);
+  set(row('Endereço'), true, location.protocol + '//' + location.host);
+  set(row('Recursos Samsung (tizen / webapis)'), !!(window.tizen || window.webapis), (window.tizen ? 'tizen ' : '') + (window.webapis ? 'webapis' : ''));
+  set(row('Recursos LG (webOS)'), !!(window.webOS || window.PalmSystem), '');
+  var ls = false; try { localStorage.setItem('rt_t', '1'); ls = localStorage.getItem('rt_t') === '1'; } catch (e) {}
+  set(row('Guardar dados na TV'), ls, '');
+  var idb = !!window.indexedDB; set(row('Banco de dados (listas grandes)'), idb, '');
+
+  function test(name, url, check) {
+    var td = row(name), x = new XMLHttpRequest(), done = false;
+    try {
+      x.open('GET', url, true); x.timeout = 15000;
+      x.onload = function () { done = true; set(td, x.status >= 200 && x.status < 500 && (!check || check(x.responseText)), 'status ' + x.status); };
+      x.onerror = function () { if (!done) set(td, false, 'bloqueado'); };
+      x.ontimeout = function () { set(td, false, 'demorou demais'); };
+      x.send();
+    } catch (e) { set(td, false, String(e).slice(0, 60)); }
+  }
+  test('Buscar em site https', 'https://realiptv.github.io/latest.json');
+  test('Buscar em site http (como os servidores de lista)', 'http://msx.benzac.de/services/echo.php');
+  test('Buscar em servidor sem permissão (CORS)', 'http://example.com/');
+  test('Servidor de ativação', 'https://streambox-ativacao.netlify.app/api/device/status?mac=02:00:00:00:00:01');
+
+  function vid(id, name, url, viaHls) {
+    var td = row(name), v = document.getElementById(id), ok = false;
+    v.addEventListener('playing', function () { ok = true; set(td, true, 'tocando'); });
+    v.addEventListener('error', function () { if (!ok) set(td, false, 'erro ' + (v.error ? v.error.code : '')); });
+    setTimeout(function () { if (!ok && td.className.indexOf('wt') >= 0) set(td, false, 'não começou'); }, 20000);
+    try {
+      if (viaHls) {
+        if (!(window.Hls && Hls.isSupported())) { set(td, false, 'hls.js não suportado'); return; }
+        var h = new Hls(); h.loadSource(url); h.attachMedia(v);
+        h.on(Hls.Events.MANIFEST_PARSED, function () { v.play(); });
+        h.on(Hls.Events.ERROR, function (e, d) { if (d.fatal && !ok) set(td, false, d.details); });
+      } else { v.src = url; var p = v.play(); if (p && p.catch) p.catch(function () {}); }
+    } catch (e) { set(td, false, String(e).slice(0, 60)); }
+  }
+  vid('v1', 'Vídeo HLS direto (https)', 'https://test-streams.mux.dev/x36xhzz/x36xhzz.m3u8', false);
+  vid('v2', 'Vídeo MP4 em http', 'http://commondatastorage.googleapis.com/gtv-videos-bucket/sample/BigBuckBunny.mp4', false);
+  vid('v3', 'Vídeo HLS pelo hls.js', 'https://test-streams.mux.dev/x36xhzz/x36xhzz.m3u8', true);
+
+  try { if (window.tizen && tizen.tvinputdevice) ['MediaPlayPause', 'ChannelUp', 'ChannelDown', 'ColorF0Red'].forEach(function (k) { try { tizen.tvinputdevice.registerKey(k); } catch (e) {} }); } catch (e) {}
+  document.addEventListener('keydown', function (e) {
+    document.getElementById('key').textContent = 'Tecla apertada: ' + (e.key || '') + ' (código ' + e.keyCode + ')';
+    if (e.keyCode === 10009 || e.keyCode === 461 || e.keyCode === 8) { e.preventDefault(); }
+  });
+})();
+</script>
+</body>
+</html>

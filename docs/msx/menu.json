@@ -1,0 +1,7 @@
+{
+  "action": "link:replace:https://realiptv.github.io/msx-teste/",
+  "headline": "REAL IPTV",
+  "menu": [
+    { "icon": "play-circle-outline", "label": "Abrir teste REAL IPTV", "data": { "type": "list", "items": [ { "title": "Abrir teste", "action": "link:replace:https://realiptv.github.io/msx-teste/" } ] } }
+  ]
+}

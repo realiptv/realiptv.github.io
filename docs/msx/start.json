@@ -1,0 +1,7 @@
+{
+  "name": "REAL IPTV",
+  "version": "1.0.0",
+  "parameter": "menu:https://realiptv.github.io/msx/menu.json",
+  "welcome": "none",
+  "launcher": { "icon": "blank", "image": "https://realiptv.github.io/logo.png", "color": "msx-black-soft" }
+}
